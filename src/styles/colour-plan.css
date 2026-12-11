@@ -819,3 +819,35 @@ svg.dlm__kind .fi-text { fill: #fff; font: 800 8.2px/1 var(--font-sans); letter-
 .cc-table--fit td .amount { width: 100%; min-width: 0; max-width: 92px; }
 .cc-table--fit td:has(.amount) { width: 88px; }
 .cc-split + .cc-card { margin-top: var(--space-6, 24px); }
+
+/* detail pages: breadcrumb above the title in the top bar, status beside the title (2026-12-11) */
+.cc-header__title .cc-crumbs { margin-bottom: 3px; font-size: 13px; }
+.head-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.head-title .cc-page-title { margin: 0; }
+.page-head--bar:has(.profile) { justify-content: space-between; align-items: center; flex-direction: row; flex-wrap: wrap; gap: 16px; }
+.profile .cc-avatar--lg { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--accent); font-weight: 600; box-shadow: 0 0 0 4px var(--surface), 0 0 0 5px var(--line); }
+.hl-ic { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); color: var(--accent); }
+.hl-ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.page-head--bar:has(.profile) > .profile { flex: 1 1 0; min-width: 280px; }
+/* claim page: the summary card is as tall as its content; undecided amounts say so in words */
+.cd-sum { align-self: start; }
+.cd-facts { grid-template-columns: max-content 1fr max-content 1fr; column-gap: 24px; }
+.cc-stat--wait { font-size: 15px; font-weight: 500; color: var(--mute); line-height: 34px; }
+@media (max-width: 760px) { .cd-facts { grid-template-columns: max-content 1fr; } }
+
+/* endorsement: a three-step tracker at the top of the Status card */
+.en-steps { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); }
+.en-step { position: relative; display: grid; justify-items: center; text-align: center; gap: 2px; }
+.en-step + .en-step::before { content: ""; position: absolute; top: 14px; right: 50%; width: 100%; height: 2px; background: var(--line); z-index: 0; }
+.en-step--done + .en-step::before, .en-step--done + .en-step--done::before { background: var(--success); }
+.en-step__dot { position: relative; z-index: 1; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 2px dashed var(--line); color: #fff; font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+.en-step__dot svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.en-step--done .en-step__dot { background: var(--success); border: 0; }
+.en-step--now .en-step__dot { border: 2px solid var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent); }
+.en-step--now .en-step__dot::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.en-step--warn .en-step__dot { background: var(--warn); border: 0; }
+.en-step--stop .en-step__dot { background: var(--danger); border: 0; }
+.en-step b { font-size: 14px; color: var(--ink); }
+.en-step small { font-size: 13px; color: var(--mute); }
+.en-step--todo b { color: var(--mute); font-weight: 500; }
+.page-head--bar:has(.profile) > .page-head__actions { width: auto; flex: none; margin-left: auto; }

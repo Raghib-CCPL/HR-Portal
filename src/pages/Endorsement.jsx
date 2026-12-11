@@ -20,6 +20,20 @@ const NewEmployee = ({r}) => {
   return <Card title="New employee details" sub={`${x.name} · employee ID ${r.newId}`}><Facts items={items} /></Card>;
 };
 
+/* the request's journey: sent, reviewed by the insurer, then endorsed (or stopped) */
+function EnSteps({r}) {
+  const st = r.st, ended = ['Endorsed', 'Rejected', 'Withdrawn'].includes(st);
+  const steps = [
+    ['Sent', R.fD(r.sent), 'done'],
+    [st === 'Information needed' ? 'Information needed' : 'Under review', st === 'Sent' ? 'Not yet' : st === 'Information needed' ? 'Waiting for your reply' : ended ? 'Done' : 'In progress',
+      st === 'Sent' ? 'todo' : st === 'Information needed' ? 'warn' : ended ? 'done' : 'now'],
+    [st === 'Rejected' ? 'Not endorsed' : st === 'Withdrawn' ? 'Withdrawn' : 'Endorsed', ended ? R.fD(r.upd) : 'Not yet', st === 'Endorsed' ? 'done' : ended ? 'stop' : 'todo'],
+  ];
+  return <ol className="en-steps" aria-label="Request progress">{steps.map(([t, d, k]) => <li key={t} className={'en-step en-step--' + k} aria-current={['now', 'warn'].includes(k) ? 'step' : undefined}>
+    <span className="en-step__dot" aria-hidden="true">{k === 'done' ? <Icon name="check" /> : k === 'stop' ? <Icon name="cross" /> : k === 'warn' ? '!' : null}</span>
+    <b>{t}</b><small>{d}</small></li>)}</ol>;
+}
+
 export default function Endorsement({arg}) {
   const demoOn = useDemo();
   const r = R.ENDS.find(x => x.id === arg);
@@ -57,7 +71,7 @@ export default function Endorsement({arg}) {
     <PageHeader crumbs={[['Requests', '#/requests?sec=endorse'], ['Endorsements', '#/requests?sec=endorse'], [r.id]]} title={R.EN_TYPES[r.type]} actions={<Tag st={r.st} map={R.EN_ST} />} />
     <div className="cc-split">
       <div className="cc-stack wide-gap">
-        <Card title="Status">{status}{r.reply && <div><span className="cc-eyebrow">Your reply</span><p className="quote">{r.reply}</p></div>}</Card>
+        <Card title="Status"><EnSteps r={r} />{status}{r.reply && <div><span className="cc-eyebrow">Your reply</span><p className="quote">{r.reply}</p></div>}</Card>
         <NewEmployee r={r} />
         <Card title="Request details"><Facts items={facts} /></Card>
       </div>
