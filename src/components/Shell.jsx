@@ -1,4 +1,4 @@
-import {useEffect, useState, useSyncExternalStore} from 'react';
+import {useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore} from 'react';
 import Icon from './Icon.jsx';
 import {Avatar, TitleSlot} from './ui.jsx';
 import mark from '../../assets/crescentcare-mark.png';
@@ -18,6 +18,26 @@ const remember = (k, v) => { try { localStorage.setItem(k, v); } catch { /* priv
 const root = document.documentElement;
 const closePopover = e => e.currentTarget.closest('[popover]').hidePopover();
 
+/* the blue pill behind the current page: measured from the current link, so it slides to the next page */
+function useNavPill(section, collapsed) {
+  const nav = useRef(null);
+  useLayoutEffect(() => {
+    const box = nav.current; if (!box) return;
+    const pill = box.querySelector('.cc-nav__pill');
+    const place = () => {
+      const a = box.querySelector('a[aria-current="page"]');
+      if (!a) { pill.style.opacity = '0'; return; }
+      const b = box.getBoundingClientRect(), r = a.getBoundingClientRect();
+      pill.style.opacity = '1'; pill.style.width = r.width + 'px'; pill.style.height = r.height + 'px';
+      pill.style.transform = `translate(${r.left - b.left}px, ${r.top - b.top + box.scrollTop}px)`;
+    };
+    place();
+    const ro = new ResizeObserver(place); ro.observe(box);
+    return () => ro.disconnect();
+  }, [section, collapsed]);
+  return nav;
+}
+
 export default function Shell({section, onSignOut, children}) {
   const wide = useWide();
   const [drawer, setDrawer] = useState(false), [slot, setSlot] = useState(null);
@@ -27,6 +47,7 @@ export default function Shell({section, onSignOut, children}) {
   const open = drawer && !wide;
 
   useEffect(() => setDrawer(false), [section, wide]);
+  const navRef = useNavPill(section, collapsed);
   useEffect(() => {
     if (!open) return;
     const esc = e => { if (e.key === 'Escape') setDrawer(false); };
@@ -48,7 +69,8 @@ export default function Shell({section, onSignOut, children}) {
           <a className="cc-brand cc-sidenav__brand" href="#/overview" title={tip('Home')}><img className="cc-brand__mark" src={mark} alt="" width="38" height="38" /><div><b>CrescentCare</b><span>HR portal</span></div></a>
           <button type="button" className="cc-btn cc-btn--icon cc-sidenav__toggle" onClick={toggleNav} aria-controls="sidenav" aria-label={wide ? (collapsed ? 'Expand the menu' : 'Collapse the menu') : 'Close the menu'}><Icon name="collapse" /></button>
         </div>
-        <nav className="cc-nav" aria-label="Main">
+        <nav className="cc-nav" aria-label="Main" ref={navRef}>
+          <span className="cc-nav__pill" aria-hidden="true" />
           {NAV.map(([group, links]) => <div className="cc-nav__group" key={group}>
             {group && <span className="cc-nav__title">{group}</span>}
             {links.map(([v, label, icon]) => <a key={v} href={'#/' + v} aria-current={section === v ? 'page' : undefined} title={tip(label)}

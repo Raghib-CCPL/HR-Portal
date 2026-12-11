@@ -517,5 +517,18 @@ dialog.modal[open]::backdrop { animation: scrim-in .22s ease both; }
 .mf-view { margin-left: auto; display: inline-flex; padding: 3px; border-radius: var(--radius-pill); background: var(--surface-2); border: 1px solid var(--line); }
 .mf-view button { height: 28px; padding: 0 14px; border: 0; border-radius: var(--radius-pill); background: none; color: var(--mute); font: 600 12.5px/1 var(--font-sans); cursor: pointer; transition: background-color .15s ease, color .15s ease; }
 .mf-view button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(18, 26, 38, .12); }
-@media (prefers-reduced-motion: reduce) { .lgt, .mf-view button { transition: none; } }/* the bell and profile always sit at the top right, even on pages with no title in the header (2026-12-11) */
+@media (prefers-reduced-motion: reduce) { .lgt, .mf-view button { transition: none; } }/* side menu: the blue pill slides to the page you open (2026-12-11) */
+.cc-nav { position: relative; }
+.cc-nav__pill { position: absolute; left: 0; top: 0; z-index: 0; border-radius: var(--radius-nav); background: var(--accent); pointer-events: none; opacity: 0;
+  box-shadow: 0 10px 20px -12px color-mix(in srgb, var(--accent) 80%, transparent);
+  transition: transform .38s cubic-bezier(.22, 1, .36, 1), width .38s cubic-bezier(.22, 1, .36, 1), height .38s ease, opacity .2s ease; }
+.cc-nav a { position: relative; z-index: 1; transition: color .25s ease, background-color .15s ease; }
+.cc-nav a[aria-current="page"], .cc-nav a[aria-current="page"]:hover { background: transparent; box-shadow: none; }
+.cc-nav a svg { transition: transform .2s ease, color .2s ease; }
+.cc-nav a:not([aria-current="page"]):hover svg { transform: translateX(2px); }
+.cc-nav a[aria-current="page"] svg { animation: nav-pop .45s cubic-bezier(.22, 1, .36, 1); }
+@keyframes nav-pop { 0% { transform: scale(.8); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .cc-nav__pill, .cc-nav a, .cc-nav a svg { transition: none; } .cc-nav a[aria-current="page"] svg { animation: none; } .cc-nav a:hover svg { transform: none; } }
+
+/* the bell and profile always sit at the top right, even on pages with no title in the header (2026-12-11) */
 .cc-header__title + .cc-btn { margin-left: auto; }
