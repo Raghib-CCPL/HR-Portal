@@ -62,7 +62,8 @@ export default function Wellbeing() {
 
   return <>
     <PageHeader title="Wellbeing" sub="What is making people claim, and what to check at work" />
-    <div className="cc-grid2">
+    <div className="cc-grid2 wb-top">
+      <div className="wb-col">
       <Card title="Main causes of claims" sub="Top 5, most claims first. ↑ more than before, ↓ fewer, → steady (last 3 months against the months before). Select one to see it beside the list.">
         <div className="rank">{ranked.map((x, i) => { const [lab, tone, col] = look(x);
           return <button type="button" key={x.k} aria-pressed={x.k === s.k} onClick={() => setSel(x.k)} aria-label={`${W.WB_GROUPS[x.k].n}: ${x.n} claims, ${Math.round(x.n / N * 100)}%, ${lab.toLowerCase()}`}>
@@ -72,6 +73,12 @@ export default function Wellbeing() {
             <span className="rank__v">{x.n}{arrowOf(x)} <small>{Math.round(x.n / N * 100)}%</small></span></button>; })}</div>
         <span className="cc-sub">These 5 causes make up {Math.round(sum(ranked.map(x => x.n)) / N * 100)}% of all claims. Based on {N} of {N} claims that carry a diagnosis code.</span>
       </Card>
+      <Card flush className="wb-dx" title={'Diagnoses behind ' + name} sub={`ICD-10 chapter ${W.WB_CH[s.k]}. Code, claims and approved amount.`}>
+        <Table heads={['ICD-10', 'Diagnosis', '#Claims', '#Approved (PKR)', '#Share of cause']}>
+          {shown.map(e => <tr key={e.code || 'rest'}><td className="strong">{e.code || 'Various'}</td><td>{e.name}</td><td className="num">{e.n}</td><td className="num">{S.fmt(e.amt)}</td><td className="num">{Math.round(e.n / s.n * 100)}%</td></tr>)}
+        </Table>
+      </Card>
+      </div>
       <Card title={g.n} sub={`${s.n} claims · ${S.pk(s.amt)} approved`} actions={(() => { const [lab, tone] = look(s); return <span className={`chip${tone ? ' chip--' + tone : ''}`}>{lab}</span>; })()}>
         {sg && !W.WB_SKIP.includes(s.k) && <div className="wb-who"><span className="cc-label">Claims per 100 people{sg.fires ? ', flagged below' : ', no clear difference'}</span>
           {[['Employees', sg.er, 'var(--st-rej)', 'emp'], ['Family members', sg.fr, 'var(--st-proc)', 'fam']].map(([n, v, c, w]) => <div key={n}>
@@ -84,10 +91,5 @@ export default function Wellbeing() {
       </Card>
     </div>
     <Alert picked={alert} onPick={k => { setAlert(k); setSel(k); }} />
-    <Card flush title={'Diagnoses behind ' + name} sub={`ICD-10 chapter ${W.WB_CH[s.k]}. Code, claims and approved amount.`}>
-      <Table heads={['ICD-10', 'Diagnosis', '#Claims', '#Approved (PKR)', '#Share of cause']}>
-        {shown.map(e => <tr key={e.code || 'rest'}><td className="strong">{e.code || 'Various'}</td><td>{e.name}</td><td className="num">{e.n}</td><td className="num">{S.fmtM(e.amt)}</td><td className="num">{Math.round(e.n / s.n * 100)}%</td></tr>)}
-      </Table>
-    </Card>
   </>;
 }

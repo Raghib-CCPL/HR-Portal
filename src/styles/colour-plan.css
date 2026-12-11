@@ -530,5 +530,12 @@ dialog.modal[open]::backdrop { animation: scrim-in .22s ease both; }
 @keyframes nav-pop { 0% { transform: scale(.8); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .cc-nav__pill, .cc-nav a, .cc-nav a svg { transition: none; } .cc-nav a[aria-current="page"] svg { animation: none; } .cc-nav a:hover svg { transform: none; } }
 
+/* Wellbeing: the diagnoses table sits under the causes list, beside the cause's details (2026-12-11) */
+.wb-top { align-items: start; }
+.wb-col { display: flex; flex-direction: column; gap: var(--space-gap, 16px); min-width: 0; }
+.wb-dx td:nth-child(2) { white-space: normal; }
+.wb-top .rank button { grid-template-columns: 20px minmax(170px, 1.6fr) minmax(50px, 1fr) auto 64px; gap: 10px; }
+.wb-top .rank__n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 /* the bell and profile always sit at the top right, even on pages with no title in the header (2026-12-11) */
 .cc-header__title + .cc-btn { margin-left: auto; }
