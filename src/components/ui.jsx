@@ -29,20 +29,21 @@ export function InHeader({children}) {
   return slot ? createPortal(children, slot) : children;
 }
 
+/* every page puts its title in the top bar; a detail page adds its breadcrumb above the title and its status beside it */
 export function PageHeader({title, sub, crumbs, actions, children}) {
   if (!crumbs && !children) return <>
     <InHeader><HeadTitle title={title} sub={sub} /></InHeader>
     {actions && <header className="page-head page-head--bar"><div className="page-head__actions">{actions}</div></header>}
   </>;
-  return (
-    <header className="page-head">
+  const inline = crumbs && !children;
+  return <>
+    <InHeader><div className="page-head__text">
       {crumbs && <nav className="cc-crumbs" aria-label="Breadcrumb">{crumbs.map(([label, href], i) => <span key={i}>{href ? <a href={href}>{label}</a> : <span aria-current="page">{label}</span>}{i < crumbs.length - 1 && ' /'}</span>)}</nav>}
-      <div className="page-head__row">
-        <div className="page-head__text">{children || <><h1 className="cc-page-title">{title}</h1>{sub && <p className="cc-sub">{sub}</p>}</>}</div>
-        {actions && <div className="page-head__actions">{actions}</div>}
-      </div>
-    </header>
-  );
+      <div className="head-title"><h1 className="cc-page-title">{title}</h1>{inline && actions}</div>
+      {sub && <p className="cc-sub">{sub}</p>}
+    </div></InHeader>
+    {(children || (actions && !inline)) && <header className="page-head page-head--bar">{children}{actions && !inline && <div className="page-head__actions">{actions}</div>}</header>}
+  </>;
 }
 
 /* a Download button that opens a short menu of formats; items are [label, hint, run, kind] with kind 'xls' or 'pdf' */
