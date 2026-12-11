@@ -50,14 +50,14 @@ export default function Requests({query}) {
           return <ListRow key={r.id} href={'#/endorsement/' + r.id} tone={r.st === 'Information needed' ? 'warn' : ''}
             av={e ? <ListAvatar name={e.name} /> : <PolicyMark />} name={e ? e.name : R.enWho(r)} sub={e ? 'ID ' + r.emp : 'Policy change'}
             what={<>{R.EN_TYPES[r.type]}<span className="hl-dot">·</span>{R.enSummary(r)}</>}
-            whatSub={`${r.id} · ${sent(open, r.sent)}`}
+            whatTitle={`${R.EN_TYPES[r.type]} · ${R.enSummary(r)}`} whatSub={`${r.id} · ${sent(open, r.sent)}`}
             amt={R.signed(fx)} amtSub={'Premium · from ' + R.fD(r.eff)} status={<Tag st={r.st} map={R.EN_ST} />} />; })}
       </List> : <List label="Claim revisions" empty="No claim revisions match these filters.">
         {list.map(r => { const e = R.empOf(r.emp), appr = R.brTotal(r, 'appr');
           return <ListRow key={r.id} href={'#/benefit/' + r.id} tone={r.st === 'Documents required' ? 'warn' : ''}
             av={<ListAvatar name={e.name} />} name={e.name} sub={'ID ' + e.id}
             what={<>{r.items.length} {r.items.length === 1 ? 'claim' : 'claims'}<span className="hl-dot">·</span>{r.items.map((i, k) => <span key={i.no}>{k > 0 && ', '}<a className="hl-in" href={'#/claim/' + i.no}>{i.no}</a> {R.claimOf(i.no).patient} ({R.itemDecision(i)})</span>)}</>}
-            whatSub={`${r.id} · ${sent(R.BR_OPEN.includes(r.st), r.created)}`}
+            whatTitle={r.items.map(i => `${i.no} ${R.claimOf(i.no).patient} (${R.itemDecision(i)})`).join(', ')} whatSub={`${r.id} · ${sent(R.BR_OPEN.includes(r.st), r.created)}`}
             amt={'PKR ' + S.fmt(R.brTotal(r))} amtSub={appr ? `Requested · ${S.fmt(appr)} approved` : 'Requested'} status={<Tag st={r.st} map={R.BR_ST} />} />; })}
       </List>}
       <div className="cc-row pager"><span className="cc-sub">{list.length} of {ends ? `${R.ENDS.length} endorsements` : `${R.BRQ.length} claim revisions`}</span></div>
