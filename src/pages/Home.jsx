@@ -58,9 +58,11 @@ function QuickActions() {
   const actions = [['userPlus', 'Add employee', 'or a dependent', end('add'), 'main'], ['userMinus', 'Remove from cover', 'Employee or family', end('del'), 'red'],
     ['swap', 'Change a plan', 'After a grade change', end('plan'), 'teal'], ['claim', 'Claim revision', 'Ask the insurer again', () => openModal('Claim revision request', <RevisionForm />, true), 'amber'],
     ['download', 'Forms and lists', 'PDF downloads', () => go('#/downloads'), 'blue']];
-  return <section className="qa-bar" aria-label="Quick actions">
-    {actions.map(([icon, label, hint, run, tone]) => <button type="button" key={label} className={`qa-bar__b qa-bar__b--${tone}`} title={hint} onClick={run}>
-      <span className="qa-bar__ic" aria-hidden="true"><Icon name={icon} /></span>{label}</button>)}
+  const [main, ...rest] = actions;
+  return <section className="qa3" aria-label="Quick actions">
+    <button type="button" className="qa3__main" title={main[2]} onClick={main[3]}><span className="qa3__ic" aria-hidden="true"><Icon name={main[0]} /></span>{main[1]}</button>
+    <div className="qa3__bar">{rest.map(([icon, label, hint, run, tone]) => <button type="button" key={label} className={`qa3__b qa3__b--${tone}`} title={hint} onClick={run}>
+      <span className="qa3__ic" aria-hidden="true"><Icon name={icon} /></span>{label}</button>)}</div>
   </section>;
 }
 /* a ring that shows what share of a figure something is; the words beside it say what the share means */
@@ -144,7 +146,13 @@ export default function Home() {
   }));
   const pSize = pools.reduce((s, x) => s + x.size, 0), pUsed = pools.reduce((s, x) => s + x.used + x.com, 0);
 
-  const mAppr = byM.map(a => sum(a.filter(isDec), 'appr')), mPaid = byM.map(a => sum(a, 'paid')), mBill = byM.map(a => sum(a, 'billed'));
+  // money chart's own filters: claim type, who the patient is, which lines, lines or bars
+  const [cf, setCf] = useState({type: '', who: '', show: ['appr', 'paid'], view: 'line'});
+  const cOk = c => (!cf.type || c.type === cf.type) && (!cf.who || (cf.who === 'emp') === (c.rel === 'Self'));
+  const cL = L.filter(cOk), cBy = byM.map(a => a.filter(cOk));
+  const SERIES = [['bill', 'Billed', 'var(--series-a)', a => sum(a, 'billed')], ['appr', 'Approved', 'var(--st-appr)', a => sum(a.filter(isDec), 'appr')], ['paid', 'Paid', 'var(--st-paid)', a => sum(a, 'paid')]];
+  const shown = SERIES.filter(s => cf.show.includes(s[0])).map(([, name, color, get]) => ({name, color, values: cBy.map(get)}));
+  const toggle = k => setCf(c => ({...c, show: c.show.includes(k) ? (c.show.length > 1 ? c.show.filter(x => x !== k) : c.show) : [...c.show, k]}));
   const mN = byM.map(a => a.length), peak = mN.indexOf(Math.max(...mN));
 
   const GEN = [['Men', 'var(--g-men)', 'Male'], ['Women', 'var(--g-women)', 'Female'], ['Prefer not to say', 'var(--g-other)', 'Prefer not to say']];
@@ -238,14 +246,19 @@ export default function Home() {
       <div className="kcard__foot"><span><i className="key-dot" style={{background: k.c}} />{k.g}</span><span aria-hidden="true">·</span><span>{k.note}</span></div>
     </Card>)}</div>
 
-    <Card eyebrow="Claims money · by month" title="Approved and paid" actions={<div className="legend-vals">
-      <span>Billed <b>{sh(sum(L, 'billed'))}</b></span>
-      <span><i className="key-dot" style={{background: 'var(--st-appr)'}} />Approved <b>{sh(apprAmt)}</b></span>
-      <span><i className="key-dot" style={{background: 'var(--st-paid)'}} />Paid <b>{sh(sum(paid, 'paid'))}</b></span>
-      <span><i className="key-dot" style={{background: 'var(--warn)'}} />Not yet paid <b className="db-warn">{sh(sum(outC, 'appr'))}</b></span></div>}>
-      <Combo label="Approved and paid amount by month" labels={months} axis={ax} title={i => yr(months[i])} height={260}
-        lines={[{color: 'var(--st-appr)', values: mAppr}, {color: 'var(--st-paid)', values: mPaid}]}
-        rows={i => [['', 'Billed', 'PKR ' + fmt(mBill[i])], ['var(--st-appr)', 'Approved', 'PKR ' + fmt(mAppr[i])], ['var(--st-paid)', 'Paid', 'PKR ' + fmt(mPaid[i])], ['', 'Claims', fmt(byM[i].length)]]} />
+    <Card className="money-card" eyebrow="Claims money · by month" title="Approved and paid" actions={<div className="legend-vals">
+      {SERIES.map(([k, name, color, get]) => <button type="button" key={k} className="lgt" aria-pressed={cf.show.includes(k)} onClick={() => toggle(k)} title={(cf.show.includes(k) ? 'Hide ' : 'Show ') + name.toLowerCase()}>
+        <i className="key-dot" style={{background: color}} />{name} <b>{sh(get(cL))}</b></button>)}
+      <span><i className="key-dot" style={{background: 'var(--warn)'}} />Not yet paid <b className="db-warn">{sh(sum(cL.filter(c => c.st === 'Approved'), 'appr'))}</b></span></div>}>
+      <div className="mf-bar">
+        <ChipSelect label="Claim type" value={cf.type} onChange={type => setCf(c => ({...c, type}))} options={[['', 'All claims'], ['Pre-auth', 'Pre-auth (cashless)'], ['Reimbursement', 'Reimbursement']]} />
+        <ChipSelect label="Patient" value={cf.who} onChange={who => setCf(c => ({...c, who}))} options={[['', 'Everyone'], ['emp', 'Employees'], ['fam', 'Family']]} />
+        <span className="mf-note">{fmt(cL.length)} {cL.length === 1 ? 'claim' : 'claims'}</span>
+        <div className="mf-view" role="group" aria-label="Chart style">{[['line', 'Lines'], ['bar', 'Bars']].map(([v, l]) => <button type="button" key={v} aria-pressed={cf.view === v} onClick={() => setCf(c => ({...c, view: v}))}>{l}</button>)}</div>
+      </div>
+      <Combo key={cf.view + cf.type + cf.who + cf.show.join()} label="Claims money by month" labels={months} axis={ax} title={i => yr(months[i])} height={260}
+        lines={cf.view === 'line' ? shown : []} bars={cf.view === 'bar' ? shown : []} group
+        rows={i => [...SERIES.map(([, name, color, get]) => [color, name, 'PKR ' + fmt(get(cBy[i]))]), ['', 'Claims', fmt(cBy[i].length)]]} />
     </Card>
 
     <div className="home-split">

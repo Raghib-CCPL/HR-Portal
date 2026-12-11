@@ -1,10 +1,10 @@
-import {Card, PageHeader, List, ListRow, ListAvatar, Tag, Note, Select, QueryLine, StatCards} from '../components/ui.jsx';
+import {Card, PageHeader, List, ListRow, ListAvatar, Tag, Note, Select, QueryLine, StatCards, DownloadMenu} from '../components/ui.jsx';
 import Icon from '../components/Icon.jsx';
 import EndorsementForm from '../forms/EndorsementForm.jsx';
 import RevisionForm from '../forms/RevisionForm.jsx';
 import * as S from '../data/seed.js';
 import * as R from '../data/requests.js';
-import {useFilters, csv, openModal} from '../lib/store.js';
+import {useFilters, csv, pdf, openModal} from '../lib/store.js';
 
 const INIT = {sec: 'endorse', st: '', type: '', q: ''};
 const sent = (open, d) => `sent ${R.fD(d)} · ${open ? `open ${R.daysOpen(d)} ${R.daysOpen(d) === 1 ? 'day' : 'days'}` : 'closed'}`;
@@ -28,12 +28,12 @@ export default function Requests({query}) {
 
   return <>
     <PageHeader title="Requests" sub="Changes to cover and claim revisions, sent to the insurer"
-      actions={<><button type="button" className="cc-btn cc-btn--secondary" onClick={() => (ends ? exportEnds : exportRevisions)(list)}>Excel</button>
+      actions={<><DownloadMenu items={[['Excel', 'Spreadsheet of this list', () => (ends ? exportEnds : exportRevisions)(list), 'xls'], ['PDF', 'Ready to print or share', () => pdf(ends ? 'Endorsements' : 'Claim revisions'), 'pdf']]} />
         <button type="button" className="cc-btn cc-btn--primary" onClick={create}><Icon name={ends ? 'userPlus' : 'claim'} />{ends ? 'New endorsement' : 'Claim revision request'}</button></>} />
     <StatCards items={[
-      {label: 'Waiting for you', num: waitHr + info, tone: 'amber', ring: {value: waitHr + info, total: R.ENDS.length + R.BRQ.length, text: `${waitHr + info}/${R.ENDS.length + R.BRQ.length}`}, note: `${waitHr} document ${waitHr === 1 ? 'request' : 'requests'}, ${info} ${info === 1 ? 'question' : 'questions'}`},
-      {label: 'Open endorsements', num: open.length, tone: 'teal', ring: {value: open.length, total: R.ENDS.length, text: `${open.length}/${R.ENDS.length}`}, note: `Sent and not yet endorsed, of ${R.ENDS.length}`},
-      {label: 'Premium effect (PKR)', num: effect, format: R.signed, note: 'Open endorsements, estimated', icon: 'money', tone: 'green'},
+      {label: 'Waiting for you', num: waitHr + info, tone: 'amber', ring: {value: waitHr + info, total: R.ENDS.length + R.BRQ.length, text: `${waitHr + info}/${R.ENDS.length + R.BRQ.length}`}, note: `${waitHr} ${waitHr === 1 ? 'document' : 'documents'}, ${info} ${info === 1 ? 'question' : 'questions'}`},
+      {label: 'Open endorsements', num: open.length, tone: 'teal', ring: {value: open.length, total: R.ENDS.length, text: `${open.length}/${R.ENDS.length}`}, note: 'Not yet endorsed'},
+      {label: 'Premium effect (PKR)', num: effect, format: R.signed, note: 'Estimated, open requests', icon: 'money', tone: 'green'},
       {label: 'Claim revisions with insurer', num: sentRev, ring: {value: sentRev, total: R.BRQ.length, text: `${sentRev}/${R.BRQ.length}`}, note: 'Waiting for a decision'},
     ]} />
     <div className="utabs" role="group" aria-label="Section">

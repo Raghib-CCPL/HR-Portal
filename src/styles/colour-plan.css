@@ -440,3 +440,81 @@ dialog.modal[open]::backdrop { animation: scrim-in .22s ease both; }
 .dlm__t b { font-size: 14px; font-weight: 600; }
 .dlm__t small { font-size: 12px; color: var(--mute); }
 @media (prefers-reduced-motion: reduce) { .dlm__chev { transition: none; } }
+
+/* compact figure cards everywhere (2026-12-11, user: "taking so much area"): a smaller ring or badge, tighter padding, one-line labels */
+.rcard { gap: 12px; padding: 12px 16px; }
+.ring8, .rbadge { width: 52px; height: 52px; }
+.ring8 circle { stroke-width: 10; }
+.ring8 text { font-size: 18px; }
+.rbadge svg { width: 22px; height: 22px; }
+.rcard__l { font-size: 12.5px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rcard b { font-size: 24px; margin: 1px 0 2px; }
+.rcard small { font-size: 12px; line-height: 16px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.r8-cards { gap: 12px; }
+.st-rcard { padding: 12px 14px; }
+.st-rcard .ring8 { width: 46px; height: 46px; }
+.st-rcard .ring8 text { font-size: 19px; }
+.st-rcard b { font-size: 22px; }
+@media (min-width: 1281px) and (max-width: 1440px) { .rcard { gap: 10px; padding: 12px 14px; } .ring8, .rbadge { width: 48px; height: 48px; } .rcard b { font-size: 22px; } .rbadge svg { width: 20px; height: 20px; } }
+@media (max-width: 760px) { .rcard { padding: 10px 14px; } .ring8, .rbadge { width: 48px; height: 48px; } .rcard b { font-size: 22px; } }
+.st-rcard { padding: 10px 14px; row-gap: 0; }
+@media (max-width: 760px) {
+  .r8-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .rcard { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; }
+  .ring8, .rbadge { width: 44px; height: 44px; }
+  .ring8 text { font-size: 21px; }
+  .rbadge svg { width: 19px; height: 19px; }
+  .rcard__t { width: 100%; }
+}
+/* the Add employee label in the actions bar in the normal text colour (user), the blue stays on its icon */
+.qa-bar__b--main { color: var(--ink); }
+
+/* Home quick actions, look 3 (2026-12-11): Add employee as its own blue pill, the other four in one slim white toolbar */
+.qa3 { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.qa3__ic { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--tone-soft); color: var(--tone); }
+.qa3__ic svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.qa3__main {
+  display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 20px 0 9px; border: 0; border-radius: var(--radius-pill); cursor: pointer;
+  background: var(--accent); color: var(--on-accent, #fff); font: 600 14px/1 var(--font-sans);
+  box-shadow: 0 12px 24px -14px color-mix(in srgb, var(--accent) 90%, transparent); transition: background-color .15s ease, transform .15s ease;
+}
+.qa3__main .qa3__ic { width: 30px; height: 30px; background: rgba(255, 255, 255, .2); color: inherit; }
+.qa3__main:hover { background: var(--accent-hover, var(--accent)); transform: translateY(-1px); }
+.qa3__main:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.qa3__bar { display: flex; align-items: center; height: 46px; padding: 4px; border-radius: var(--radius-pill); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-card); }
+.qa3__b {
+  --tone: var(--accent-ink); --tone-soft: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  position: relative; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 4px; border: 0; border-radius: var(--radius-pill);
+  background: none; cursor: pointer; font: 600 13px/1 var(--font-sans); color: var(--ink); white-space: nowrap; transition: background-color .15s ease;
+}
+.qa3__b + .qa3__b::before { content: ""; position: absolute; left: -1px; top: 9px; bottom: 9px; width: 1px; background: var(--hair); }
+.qa3__b:hover { background: var(--surface-2); }
+.qa3__b:hover::before, .qa3__b:hover + .qa3__b::before { opacity: 0; }
+.qa3__b:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; }
+.qa3__b--red { --tone: var(--danger-ink); --tone-soft: var(--danger-soft); }
+.qa3__b--teal { --tone: var(--teal-ink); --tone-soft: var(--teal-soft); }
+.qa3__b--amber { --tone: var(--warn-ink); --tone-soft: var(--warn-soft); }
+@media (max-width: 760px) {
+  .qa3 { gap: 10px; }
+  .qa3__main { width: 100%; justify-content: center; }
+  .qa3__bar { width: 100%; height: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; border-radius: 18px; }
+  .qa3__b { height: 40px; border-radius: 12px; }
+  .qa3__b + .qa3__b::before { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .qa3__main, .qa3__b { transition: none; } .qa3__main:hover { transform: none; } }
+
+/* Home money chart filters (2026-12-11): series toggles in the legend, claim type and patient chips, Lines/Bars */
+.lgt { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border: 1px solid var(--line); border-radius: var(--radius-pill);
+  background: var(--surface); color: var(--body); font: 500 13px/1 var(--font-sans); cursor: pointer; transition: background-color .15s ease, border-color .15s ease, opacity .15s ease; }
+.lgt:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.lgt[aria-pressed="false"] { opacity: .5; background: var(--surface-2); }
+.lgt[aria-pressed="false"] .key-dot { background: var(--grey) !important; }
+.lgt[aria-pressed="false"] b { text-decoration: line-through; text-decoration-color: var(--grey); }
+.lgt:focus-visible, .mf-view button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.money-card .legend-vals { align-items: center; gap: 8px; }
+.mf-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 2px 0 12px; }
+.mf-note { font-size: 12.5px; color: var(--mute); margin-left: 4px; }
+.mf-view { margin-left: auto; display: inline-flex; padding: 3px; border-radius: var(--radius-pill); background: var(--surface-2); border: 1px solid var(--line); }
+.mf-view button { height: 28px; padding: 0 14px; border: 0; border-radius: var(--radius-pill); background: none; color: var(--mute); font: 600 12.5px/1 var(--font-sans); cursor: pointer; transition: background-color .15s ease, color .15s ease; }
+.mf-view button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(18, 26, 38, .12); }
+@media (prefers-reduced-motion: reduce) { .lgt, .mf-view button { transition: none; } }

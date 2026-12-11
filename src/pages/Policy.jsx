@@ -1,10 +1,11 @@
-import {Card, PageHeader, Table, Row, Seg, Facts, ChipSelect, StatCards, share} from '../components/ui.jsx';
+import {Card, PageHeader, Table, Row, Seg, Facts, ChipSelect, StatCards, share, DownloadMenu} from '../components/ui.jsx';
 import Icon from '../components/Icon.jsx';
 import * as S from '../data/seed.js';
 import * as R from '../data/requests.js';
-import {useFilters} from '../lib/store.js';
+import {useFilters, csv} from '../lib/store.js';
 
 const noPkr = n => S.pk(n).replace('PKR ', '');
+const fileDown = (href, name) => { const a = document.createElement('a'); a.href = href; a.download = name; a.click(); };
 
 export default function Policy() {
   const [f, set] = useFilters('policy', {pol: 'fam', plan: 'B'});
@@ -15,7 +16,8 @@ export default function Policy() {
   return <>
     <PageHeader title="Policy and benefits" sub="Policy year 1 Apr 2026 to 31 Mar 2027"
       actions={<><ChipSelect className="fchip-box--lg" label="Policy" value={f.pol} onChange={pol => set({pol})} options={S.POL.map(x => [x.id, `${x.name} · ${x.no}`])} />
-        <a className="cc-btn cc-btn--secondary" href="downloads/policy-schedule.pdf" download={`${p.name} policy schedule.pdf`} aria-label={`Download the ${p.name} policy schedule (PDF)`}><Icon name="download" />Policy schedule (PDF)</a></>} />
+        <DownloadMenu items={[['Policy schedule', 'The insurer\'s PDF for this policy', () => fileDown('downloads/policy-schedule.pdf', `${p.name} policy schedule.pdf`), 'pdf'],
+          ['Benefits and limits', `Plan ${f.plan}, as a spreadsheet`, () => csv(`${p.name} Plan ${f.plan} benefits`, [['Benefit', 'Limit applies', 'Panel hospital', 'Non-panel', 'Co-pay', 'Pre-auth', 'Also covers'], ...S.benefits(p.id, f.plan)]), 'xls']]} /></>} />
     <StatCards label={`${p.name} at a glance`} items={[
       {label: 'Lives covered', num: lives.length, format: S.fmt, ring: {value: lives.length, total: S.MEMBERS.length, text: share(lives.length, S.MEMBERS.length)}, note: `Of ${S.fmt(S.MEMBERS.length)} across all policies`, href: '#/insured?pol=' + p.id},
       {label: 'Premium this year (PKR)', num: p.prem, format: noPkr, note: 'Policy year 2026–27', icon: 'money', tone: 'green'},

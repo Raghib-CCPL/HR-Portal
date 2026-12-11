@@ -34,8 +34,8 @@ export default function Employees({query}) {
     <StatCards items={[
       {label: 'Lives covered', num: S.MEMBERS.length, format: S.fmt, note: 'Across 3 policies', icon: 'shield'},
       {label: 'Employees', num: S.EMP.length, format: S.fmt, ring: {value: S.EMP.length, total: S.MEMBERS.length, text: share(S.EMP.length, S.MEMBERS.length)}, note: 'Share of all lives covered'},
-      {label: 'Family members', num: S.MEMBERS.length - S.EMP.length, format: S.fmt, tone: 'teal', ring: {value: S.MEMBERS.length - S.EMP.length, total: S.MEMBERS.length, text: share(S.MEMBERS.length - S.EMP.length, S.MEMBERS.length)}, note: 'Spouses, children and parents'},
-      {label: 'Families near their yearly limit', num: nearN, tone: 'amber', ring: {value: nearN, total: S.EMP.length, text: `${nearN}/${S.EMP.length}`}, note: 'Over 90% of a limit used', href: '#/insured?near=1'},
+      {label: 'Family members', num: S.MEMBERS.length - S.EMP.length, format: S.fmt, tone: 'teal', ring: {value: S.MEMBERS.length - S.EMP.length, total: S.MEMBERS.length, text: share(S.MEMBERS.length - S.EMP.length, S.MEMBERS.length)}, note: 'Spouses, children, parents'},
+      {label: 'Families near their limit', num: nearN, tone: 'amber', ring: {value: nearN, total: S.EMP.length, text: `${nearN}/${S.EMP.length}`}, note: 'Over 90% of a limit used', href: '#/insured?near=1'},
     ]} />
     <div className="utabs" role="group" aria-label="Show">
       <button type="button" aria-pressed={f.show !== 'near'} onClick={() => set({show: 'all', page: 0})}>Everyone<em>{S.EMP.length}</em></button>
