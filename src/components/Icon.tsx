@@ -1,5 +1,5 @@
 /* 24px line icons, drawn with currentColor */
-const P = {
+const P: Record<string, string> = {
   home: 'M3 10.5 12 3l9 7.5M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5',
   users: 'M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5',
   userPlus: 'M10 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM3 21v-1a6 6 0 0 1 6-6h2M18 14v6M15 17h6',
@@ -34,6 +34,6 @@ const P = {
   chart: 'M4 20V11M10 20V5M16 20v-6M21 20H3',
   building: 'M4 21V5h10v16M14 9h6v12M8 9h2M8 13h2M8 17h2M2 21h20',
 };
-export default function Icon({name, className}) {
+export default function Icon({name, className}: {name: string, className?: string}) {
   return <svg className={className} viewBox="0 0 24 24" aria-hidden="true"><path d={P[name]} /></svg>;
 }
