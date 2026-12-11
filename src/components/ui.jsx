@@ -46,6 +46,15 @@ export function PageHeader({title, sub, crumbs, actions, children}) {
 }
 
 /* a Download button that opens a short menu of formats; items are [label, hint, run, kind] with kind 'xls' or 'pdf' */
+/* a file-type icon: a page with a folded corner and its format on a coloured band */
+const FileIcon = ({kind}) => <svg className={`dlm__kind dlm__kind--${kind}`} viewBox="0 0 36 42" aria-hidden="true">
+  <path className="fi-page" d="M6 1.5h17l11 11V38a2.5 2.5 0 0 1-2.5 2.5h-25A2.5 2.5 0 0 1 4 38V4a2.5 2.5 0 0 1 2-2.5Z" />
+  <path className="fi-fold" d="M23 1.5V10a2.5 2.5 0 0 0 2.5 2.5H34" />
+  {kind === 'pdf' ? <path className="fi-mark" d="M11 15h11M11 19h14M11 23h8" /> : <path className="fi-mark" d="M10 14.5h16v9H10zM10 19h16M18 14.5v9" />}
+  <rect className="fi-band" x="0" y="26.5" width="30" height="11" rx="2.5" />
+  <text className="fi-text" x="15" y="34.6" textAnchor="middle">{kind.toUpperCase()}</text>
+</svg>;
+
 export function DownloadMenu({items, label = 'Download'}) {
   const [open, setOpen] = useState(false);
   const box = useRef(null), btn = useRef(null), id = useId();
@@ -75,7 +84,7 @@ export function DownloadMenu({items, label = 'Download'}) {
       <Icon name="download" />{label}<Icon name="chevron" className="dlm__chev" /></button>
     {open && <div className="fmenu dlm__menu" role="menu" id={id} aria-label={label} onKeyDown={key}>
       {items.map(([l, hint, run, kind]) => <button type="button" role="menuitem" key={l} className="dlm__item" onClick={() => { close(); run(); }}>
-        <span className={`dlm__kind dlm__kind--${kind}`} aria-hidden="true">{kind === 'xls' ? 'XLS' : 'PDF'}</span>
+        <FileIcon kind={kind} />
         <span className="dlm__t"><b>{l}</b><small>{hint}</small></span></button>)}
     </div>}
   </div>;
