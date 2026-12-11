@@ -16,11 +16,13 @@ const matches = f => c => S.matchSt(c, f.st) && (!f.pol || c.pol === f.pol) && (
 /* the amount a row shows: what was paid, else what was approved, else what was billed */
 const money = c => c.st === 'Paid' ? [c.paid, `Paid · ${S.fmt(c.billed)} billed`] : c.st === 'Approved' ? [c.appr, `Approved · ${S.fmt(c.billed)} billed`]
   : c.st === 'Rejected' ? [c.billed, 'Billed, not covered'] : [c.billed, 'Billed'];
-export function ClaimRows({list}) {
+/* own: the list sits on the patient's own page, so the rows lead with the hospital instead of the name */
+export function ClaimRows({list, own}) {
   return list.map(c => { const [n, note] = money(c); return <ListRow key={c.no} href={'#/claim/' + c.no} tone={c.st === 'Documents pending' ? 'warn' : c.st === 'Rejected' ? 'err' : ''}
-    av={<ListAvatar name={c.name} />} name={c.name} sub={c.rel === 'Self' ? `${c.emp} · Self` : `${c.emp} · ${c.patient} (${c.rel})`}
-    what={<>{c.type === 'Pre-auth' ? 'Pre-auth (cashless)' : c.type}<span className="hl-dot">·</span>{c.hosp}</>}
-    whatSub={`${c.no} · received ${c.date}${c.fund === 'pool' ? ' · corporate pool' : ''}`}
+    av={own ? <span className="cc-avatar cc-avatar--md hl-ic" aria-hidden="true"><Icon name="claim" /></span> : <ListAvatar name={c.name} />}
+    name={own ? c.hosp : c.name} sub={own ? `${c.no} · received ${c.date}` : c.rel === 'Self' ? `${c.emp} · Self` : `${c.emp} · ${c.patient} (${c.rel})`}
+    what={own ? (c.type === 'Pre-auth' ? 'Pre-auth (cashless)' : c.type) : <>{c.type === 'Pre-auth' ? 'Pre-auth (cashless)' : c.type}<span className="hl-dot">·</span>{c.hosp}</>}
+    whatSub={own ? c.care + (c.fund === 'pool' ? ' · corporate pool' : '') : `${c.no} · received ${c.date}${c.fund === 'pool' ? ' · corporate pool' : ''}`}
     amt={'PKR ' + S.fmt(n)} amtSub={note} status={<Tag st={c.st} />} />; });
 }
 

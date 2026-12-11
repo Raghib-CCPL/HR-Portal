@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react';
 import Icon from '../components/Icon.jsx';
-import {List, Card, PageHeader, Table, Row, Tag, Note, Avatar, Person, Pager} from '../components/ui.jsx';
+import {List, Card, PageHeader, Table, Row, Tag, Note, Avatar, Person, Pager, DownloadMenu} from '../components/ui.jsx';
 import EndorsementForm from '../forms/EndorsementForm.jsx';
 import {ClaimRows} from './Claims.jsx';
 import {personHref} from './Employees.jsx';
@@ -60,12 +60,11 @@ export default function Profile({view, arg}) {
     ...R.revUseRows(e).map(r => [`Claim revisions: ${r[0]}, ${r[1]}`, r[2], r[3], r[4], ''])]);
 
   return <>
-    <PageHeader crumbs={[['Employees', '#/insured'], ...(self ? [[x.name]] : [[e.name, '#/person/' + e.id], [x.name]])]}
-      actions={self && <><button type="button" className="cc-btn cc-btn--secondary" onClick={report}>Utilization CSV</button><button type="button" className="cc-btn cc-btn--secondary" onClick={() => pdf('Utilization report for ' + e.name)}>Utilization PDF</button></>}>
+    <PageHeader title={x.name} crumbs={[['Employees', '#/insured'], ...(self ? [[x.name]] : [[e.name, '#/person/' + e.id], [x.name]])]}
+      actions={self && <DownloadMenu items={[['Excel', 'Utilization report, as a spreadsheet', report, 'xls'], ['PDF', 'Utilization report, ready to print', () => pdf('Utilization report for ' + e.name), 'pdf']]} />}>
       <div className="profile">
         <Avatar name={x.name} size="lg" />
         <div>
-          <h1 className="cc-page-title">{x.name}</h1>
           <p className="cc-sub">{self ? e.desig : <>{x.rel} of <a href={'#/person/' + e.id}>{e.name}</a></>} · health card {x.card} · covered since {e.from}</p>
           <div className="cc-row tags"><span className="cc-tag cc-tag--ok">Active cover</span><span className="cc-tag cc-tag--info">Plan {e.plan}</span><span className="cc-tag">{self ? 'Employee ID ' + e.id : x.code}</span><span className="cc-tag">Age {x.age}</span></div>
         </div>
@@ -92,7 +91,7 @@ export default function Profile({view, arg}) {
     </div>
     <Card flush title="Claims this year" sub={claims.length ? `${first}'s claims. Select one to see its journey.` : `No claims for ${first} this policy year.`}
       actions={claims.length > 0 && <button type="button" className="cc-btn cc-btn--secondary cc-btn--sm" title="Diagnoses are left out" onClick={() => pdf(`One-page claim summary for ${x.name}`)}>One-page summary</button>}>
-      {claims.length > 0 && <><List label="Claims">{ClaimRows({list: claims.slice(page * PER, page * PER + PER)})}</List>
+      {claims.length > 0 && <><List label="Claims">{ClaimRows({list: claims.slice(page * PER, page * PER + PER), own: true})}</List>
         <Pager page={page} per={PER} total={claims.length} onPage={setPage} label={`${claims.length} ${claims.length === 1 ? 'claim' : 'claims'}`} /></>}
     </Card>
     {self && <><RevisionUse e={e} /><FamilyRequests e={e} /></>}
