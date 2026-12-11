@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Card, PageHeader, List, ListRow, ListAvatar, Tag, Pager, ChipSelect, FigRing, CountUp, share, DownloadMenu} from '../components/ui.jsx';
+import {Card, PageHeader, List, ListRow, ListAvatar, Tag, Pager, ChipSelect, CountUp, share, DownloadMenu} from '../components/ui.jsx';
 import Icon from '../components/Icon.jsx';
 import * as S from '../data/seed.js';
 import {WB_GROUPS, wbDx} from '../data/wellbeing.js';
@@ -44,8 +44,8 @@ export default function Claims({query}) {
       actions={<><ChipSelect className="fchip-box--lg" label="Report" value={report} onChange={setReport} options={REPORTS} /><span className="cc-spacer" />
         <DownloadMenu items={[['Excel', 'Spreadsheet of this report', excel, 'xls'], ['PDF', 'Ready to print or share', () => pdf(REPORTS.find(r => r[0] === report)[1] + ' report'), 'pdf']]} /></>} />
     <section className="st-cards" aria-label="Claims by status">{STATUS.map(([st, l, c]) => <button type="button" key={st} className="rcard st-rcard" style={{'--c': c}} aria-pressed={f.st === st} onClick={() => pick(st)}>
-      <FigRing color={c} value={count(st)} total={others.length} text={share(count(st), others.length)} />
-      <span className="rcard__t"><span className="rcard__l">{l}</span><b><CountUp value={count(st)} /></b><small>of {others.length} claims</small></span></button>)}</section>
+      <span className="rcard__t"><span className="rcard__l"><i className="key-dot" style={{background: c}} />{l}</span><b><CountUp value={count(st)} /></b>
+        <span className="st-meter" aria-hidden="true"><i style={{width: share(count(st), others.length)}} /></span><small>{share(count(st), others.length)} of {others.length} claims</small></span></button>)}</section>
     <Card flush>
       <div className="table-tools" role="group" aria-label="Claims filters">
         <label className="cc-search"><Icon name="search" /><input type="search" value={f.q} onChange={e => set({q: e.target.value, page: 0})} placeholder="Search by claim number" aria-label="Search by claim number" /></label>
