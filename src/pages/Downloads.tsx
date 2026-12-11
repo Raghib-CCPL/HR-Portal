@@ -1,9 +1,11 @@
 import {useState} from 'react';
-import {PageHeader, FileIcon} from '../components/ui.jsx';
-import Icon from '../components/Icon.jsx';
+import {PageHeader, FileIcon} from '../components/ui';
+import Icon from '../components/Icon';
 
 /* [file, name, what it is for, size in KB, who uses it] */
-const GROUPS = [
+type DlFile = [file: string, name: string, note: string, kb: number, who: string];
+type Folder = 'panel' | 'claim' | 'cover';
+const GROUPS: [Folder, string, string, DlFile[]][] = [
   ['panel', 'Panel lists', 'Where employees can be treated without paying upfront', [
     ['hospital-panel-list', 'Hospital panel list', 'Hospitals that admit employees on a pre-auth', 247, 'For employees'],
     ['lab-panel-list', 'Lab panel list', 'Labs that accept the CrescentCare health card', 773, 'For employees'],
@@ -17,20 +19,21 @@ const GROUPS = [
     ['delete-dependent-form', 'Delete dependent form', 'Remove a dependent from the policy', 40, 'For HR'],
     ['change-of-plan-form', 'Change of plan form', 'Move an employee to another plan after a grade change', 15, 'For HR']]],
 ];
-const ICON = {panel: 'shield', claim: 'claim', cover: 'swap'};
-const SUM = {panel: 'Hospital, lab and pharmacy lists', claim: 'OPD, IPD and claim intimation', cover: 'Add or delete a dependent, change a plan'};
-const WHO = {panel: 'For employees', claim: 'For employees', cover: 'For HR'};
+const ICON: Record<Folder, string> = {panel: 'shield', claim: 'claim', cover: 'swap'};
+const SUM: Record<Folder, string> = {panel: 'Hospital, lab and pharmacy lists', claim: 'OPD, IPD and claim intimation', cover: 'Add or delete a dependent, change a plan'};
+const WHO: Record<Folder, string> = {panel: 'For employees', claim: 'For employees', cover: 'For HR'};
 const ALL = GROUPS.flatMap(g => g[3]);
-const size = kb => kb >= 1000 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB';
+const size = (kb: number) => kb >= 1000 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB';
 const KEY = 'hrp-downloaded';
-const readDone = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
+/* the list is written only by this page, as JSON of file names; nothing saved reads as null */
+const readDone = (): string[] => { try { return (JSON.parse(localStorage.getItem(KEY) ?? 'null') as string[] | null) || []; } catch { return []; } };
 
 export default function Downloads() {
-  const [tab, setTab] = useState('');
+  const [tab, setTab] = useState<Folder | ''>('');
   const [done, setDone] = useState(readDone);
-  const mark = file => { const next = [...new Set([...done, file])]; setDone(next); try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* private mode: lasts this visit */ } };
+  const mark = (file: string) => { const next = [...new Set([...done, file])]; setDone(next); try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* private mode: lasts this visit */ } };
   const open = GROUPS.find(g => g[0] === tab);
-  const files = open ? open[3].map(f => [open[0], ...f]) : GROUPS.flatMap(g => g[3].map(f => [g[0], ...f]));
+  const files = open ? open[3].map((f): [Folder, ...DlFile] => [open[0], ...f]) : GROUPS.flatMap(g => g[3].map((f): [Folder, ...DlFile] => [g[0], ...f]));
 
   return <div className="dlf">
     <PageHeader title="Downloads" sub="Panel lists and forms, as PDF" />

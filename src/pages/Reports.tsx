@@ -1,27 +1,33 @@
 /* Reports: the key figures and policy analytics that used to sit at the bottom of Home */
 import {useState} from 'react';
-import {Card, Table, Row, PageHeader} from '../components/ui.jsx';
-import {Combo, Spark, HBars, Legend} from '../components/charts.jsx';
-import * as S from '../data/seed.js';
-import * as R from '../data/requests.js';
-import {useFilters, go} from '../lib/store.js';
-import {POL, CLAIMS, MONTHS, HIST, PYEARS, CARE, HOSP, PROC, fmt, sh, ax, sum, yr, joinM, pct, empOf, polLives, periodLabel, dashData, lower, soFarOf} from './dash/data.js';
-import {DashFilters, AnSeg, AnShell, AnCard, Arrow} from './dash/parts.jsx';
+import {Card, Table, Row, PageHeader} from '../components/ui';
+import {Combo, Spark, HBars, Legend, type HBar, type SparkItem} from '../components/charts';
+import * as S from '../data/seed';
+import * as R from '../data/requests';
+import {useFilters, go} from '../lib/store';
+import {useEndorsements} from '../api/queries';
+import type {Claim, EnType, Endorsement, PolId, Policy} from '../api/schema';
+import {POL, CLAIMS, MONTHS, HIST, PYEARS, CARE, HOSP, PROC, fmt, sh, ax, sum, yr, joinM, pct, empOf, polLives, periodLabel, dashData, lower, soFarOf, type DashF} from './dash/data';
+import {DashFilters, AnSeg, AnShell, AnCard, Arrow} from './dash/parts';
+
+/* a key figure: label, value, chip [tone, text, link?], colour, monthly values, group, note, link, how a value reads */
+type KFig = {l: string, v: string, chip: [string, string, string?], c: string, vals: number[], g: string, note: string, href: string, show: (v: number) => string};
 
 export default function Reports() {
-  const [f, set] = useFilters('home', {pol: '', plan: '', period: 'ytd', from: 0, to: MONTHS.length - 1});
+  const [f, set] = useFilters<DashF>('home', {pol: '', plan: '', period: 'ytd', from: 0, to: MONTHS.length - 1});
+  const ends = useEndorsements();
   const {first, last, pols, inScope, L, months, byM, isDec, dec, lives} = dashData(f);
-  const dClaims = q => { const s = [q, f.pol && 'pol=' + f.pol].filter(Boolean).join('&'); return '#/claims' + (s ? '?' + s : ''); };
+  const dClaims = (q: string) => { const s = [q, f.pol && 'pol=' + f.pol].filter(Boolean).join('&'); return '#/claims' + (s ? '?' + s : ''); };
   const paid = L.filter(c => c.st === 'Paid'), rej = L.filter(c => c.st === 'Rejected'), pre = L.filter(c => c.type === 'Pre-auth'), rei = L.filter(c => c.type === 'Reimbursement');
   const outC = L.filter(c => c.st === 'Approved'), apprAmt = sum(dec, 'appr');
 
   /* premium: with a plan chosen, a policy's premium is shared by the plan's lives on it */
-  const premOf = p => f.plan ? p.prem * polLives(p).filter(x => x.e.plan === f.plan).length / Math.max(1, polLives(p).length) : p.prem;
+  const premOf = (p: Policy) => f.plan ? p.prem * polLives(p).filter(x => x.e.plan === f.plan).length / Math.max(1, polLives(p).length) : p.prem;
   /* by policy year: past years from the dummy history, the current year live */
-  const share = p => premOf(p) / p.prem, r1k = n => Math.round(n / 1000) * 1000;
+  const share = (p: Policy) => premOf(p) / p.prem, r1k = (n: number) => Math.round(n / 1000) * 1000;
   const premY = pols.map(p => [...HIST[p.id].prem.map(x => r1k(p.prem * x * share(p))), premOf(p)]);
   const paidY = pols.map(p => [...HIST[p.id].prem.map((x, k) => r1k(p.prem * x * HIST[p.id].paid[k] * share(p))), sum(CLAIMS.filter(c => inScope(c) && c.pol === p.id && c.st === 'Paid'), 'paid')]);
-  const yTitle = i => 'Policy year ' + PYEARS[i] + (i === PYEARS.length - 1 ? ' (to date)' : '');
+  const yTitle = (i: number) => 'Policy year ' + PYEARS[i] + (i === PYEARS.length - 1 ? ' (to date)' : '');
 
 
   // Policy analytics: the same bar chart in all three cards, each with its own filter
@@ -33,37 +39,37 @@ export default function Reports() {
   const liveJoin = months.reduce((b, _, i) => { const n = livePick.filter(x => joinM(x) === first + i && first + i > 0).length; return n > b.max ? {max: n, i} : b; }, {max: 0, i: 0});
   const clmV = byM.map(a => a.filter(c => !af.type || c.type === af.type).length);
 
-  const GEN = [['Men', 'var(--g-men)', 'Male'], ['Women', 'var(--g-women)', 'Female'], ['Prefer not to say', 'var(--g-other)', 'Prefer not to say']];
+  const GEN: [string, string, string][] = [['Men', 'var(--g-men)', 'Male'], ['Women', 'var(--g-women)', 'Female'], ['Prefer not to say', 'var(--g-other)', 'Prefer not to say']];
   const ages = GEN.map(g => S.DBANDS.map((_, k) => dec.filter(c => S.dBand(c.age) === k && S.MEMBY[c.code].gender === g[2])));
 
   const hosp = dec.filter(c => HOSP.includes(c.hosp)), ht = sum(hosp, 'appr');
   const panel = ht ? Math.round((ht - sum(hosp.filter(c => c.hosp === 'Non-panel clinic'), 'appr')) / ht * 100) : 0;
 
-  const polsOfEnd = r => r.pol ? [r.pol] : [...new Set((r.emp ? empOf(r.emp).members : r.people || []).flatMap(x => x.pols || R.polsFor(x.rel)))];
-  const endPlan = r => r.plan || (r.emp ? empOf(r.emp).plan : ''), endM = r => (r.sent.getFullYear() - 2026) * 12 + r.sent.getMonth() - 3;
+  const polsOfEnd = (r: Endorsement): PolId[] => { if (r.pol) return [r.pol]; const people: {rel: string, pols?: PolId[]}[] = r.emp ? empOf(r.emp).members : r.people || []; return [...new Set(people.flatMap(x => x.pols || R.polsFor(x.rel)))]; };
+  const endPlan = (r: Endorsement) => r.plan || (r.emp ? empOf(r.emp).plan : ''), endM = (r: Endorsement) => (r.sent.getFullYear() - 2026) * 12 + r.sent.getMonth() - 3;
   // the other analytics cards: each has its own small filter
   const [bf, setBf] = useState({pol: '', age: 'amt', rel: '', care: 'amt', prov: 'amt', emp: 'n'});
   const LY = PYEARS.length - 1, pPick = bf.pol && pols.some(p => p.id === bf.pol) ? pols.filter(p => p.id === bf.pol) : pols;
   const pv2 = PYEARS.map((_, i) => pPick.reduce((t, p) => t + premY[pols.indexOf(p)][i], 0)), pd2 = PYEARS.map((_, i) => pPick.reduce((t, p) => t + paidY[pols.indexOf(p)][i], 0));
   const ageV = ages.map(row => row.map(a => bf.age === 'amt' ? sum(a, 'appr') : a.length));
   const ageTop = ageV.reduce((b, row, j) => row.reduce((bb, v, k) => v > bb.v ? {v, j, k} : bb, b), {v: 0, j: 0, k: 0});
-  const REL = [['Employees', ['Self']], ['Spouses', ['Spouse']], ['Children', ['Son', 'Daughter']], ['Parents', ['Father', 'Mother']]];
+  const REL: [string, string[]][] = [['Employees', ['Self']], ['Spouses', ['Spouse']], ['Children', ['Son', 'Daughter']], ['Parents', ['Father', 'Mother']]];
   const relV = REL.map(([, r]) => { const lv = lives.filter(x => r.includes(x.rel)).length, cl = L.filter(c => r.includes(c.rel) && (!bf.rel || c.type === bf.rel)).length; return lv ? Math.round(cl / lv * 100) : 0; });
   const relTop = {v: Math.max(...relV), n: REL[relV.lastIndexOf(Math.max(...relV))][0]};
-  const careI = CARE.map(([n]) => { const a = L.filter(c => c.care === n), amt = sum(a.filter(isDec), 'appr'); return [n, bf.care === 'amt' ? amt : a.length, '', '']; }).sort((x, y) => y[1] - x[1]);
+  const careI = CARE.map(([n]): HBar => { const a = L.filter(c => c.care === n), amt = sum(a.filter(isDec), 'appr'); return [n, bf.care === 'amt' ? amt : a.length, '', '']; }).sort((x, y) => y[1] - x[1]);
   const careTot = careI.reduce((t, x) => t + x[1], 0);
-  const provI = HOSP.map(h => { const a = dec.filter(c => c.hosp === h), amt = sum(a, 'appr'); return [h === 'Non-panel clinic' ? 'Non-panel hospitals and clinics' : h, bf.prov === 'amt' ? amt : a.length, h === 'Non-panel clinic' ? 'var(--warn)' : '', '']; }).sort((x, y) => y[1] - x[1]).slice(0, 5);
+  const provI = HOSP.map((h): HBar => { const a = dec.filter(c => c.hosp === h), amt = sum(a, 'appr'); return [h === 'Non-panel clinic' ? 'Non-panel hospitals and clinics' : h, bf.prov === 'amt' ? amt : a.length, h === 'Non-panel clinic' ? 'var(--warn)' : '', '']; }).sort((x, y) => y[1] - x[1]).slice(0, 5);
   const empAll = [...new Set(L.map(c => c.emp))].map(id => { const a = L.filter(c => c.emp === id); return {id, n: a.length, amt: sum(a.filter(isDec), 'appr')}; });
   const empN = empAll.length, topE = [...empAll].sort((x, y) => bf.emp === 'n' ? y.n - x.n || y.amt - x.amt : y.amt - x.amt || y.n - x.n).slice(0, 5);
-  const EN = R.ENDS.filter(r => (!f.pol || polsOfEnd(r).includes(f.pol)) && (!f.plan || !endPlan(r) || endPlan(r) === f.plan) && endM(r) >= first && endM(r) <= last);
-  const effects = EN.map(R.premEffect).filter(v => v != null);
-  const types = Object.keys(R.EN_TYPES).map(t => [t, EN.filter(r => r.type === t)]).filter(x => x[1].length), emax = Math.max(1, ...types.map(x => x[1].length));
+  const EN = ends.filter(r => (!f.pol || polsOfEnd(r).includes(f.pol)) && (!f.plan || !endPlan(r) || endPlan(r) === f.plan) && endM(r) >= first && endM(r) <= last);
+  const effects = EN.map(R.premEffect).filter((v): v is number => v != null);
+  const types = (Object.keys(R.EN_TYPES) as EnType[]).map(t => [t, EN.filter(r => r.type === t)] as const).filter(x => x[1].length), emax = Math.max(1, ...types.map(x => x[1].length));
 
   /* the six key figures, each with its month-by-month line */
-  const spark = (vals, color, label, show) => months.map((m, i) => ({v: vals[i], label: m, title: yr(m), rows: [[color, label, show(vals[i])]]}));
-  const cnt = test => byM.map(a => a.filter(test).length);
+  const spark = (vals: number[], color: string, label: string, show: (v: number) => string): SparkItem[] => months.map((m, i) => ({v: vals[i], label: m, title: yr(m), rows: [[color, label, show(vals[i])]]}));
+  const cnt = (test: (c: Claim) => boolean) => byM.map(a => a.filter(test).length);
   const preProc = pre.filter(c => PROC.includes(c.st)).length;
-  const kfig = [
+  const kfig: KFig[] = [
     {l: 'Paid claims', v: fmt(paid.length), chip: ['ok', 'Settled and paid'], c: 'var(--st-paid)', vals: cnt(c => c.st === 'Paid'), g: 'Claims', note: `PKR ${sh(sum(paid, 'paid'))} paid`, href: dClaims('st=Paid'), show: fmt},
     {l: 'Approved, not yet paid (PKR)', v: sh(sum(outC, 'appr')), chip: ['warn', `${outC.length} ${outC.length === 1 ? 'claim' : 'claims'}`], c: 'var(--st-docs)', vals: byM.map(a => sum(a.filter(c => c.st === 'Approved'), 'appr')), g: 'Money', note: 'Waiting for payment', href: dClaims('st=Approved'), show: v => 'PKR ' + fmt(v)},
     {l: 'Average approved (PKR)', v: sh(dec.length ? apprAmt / dec.length : 0), chip: ['', 'per claim'], c: 'var(--st-appr)', vals: byM.map(a => { const d = a.filter(isDec); return d.length ? Math.round(sum(d, 'appr') / d.length) : 0; }), g: 'Money', note: 'Approved or paid claims', href: dClaims(''), show: v => 'PKR ' + fmt(v)},
@@ -85,10 +91,10 @@ export default function Reports() {
     </Card>)}</div>
 
 
-    <div className="sec-head"><h2>Policy analytics</h2><span className="cc-sub">{periodLabel(f)}{f.pol ? ' · ' + POL.find(p => p.id === f.pol).short : ''}{f.plan ? ' · plan ' + f.plan : ''}</span></div>
+    <div className="sec-head"><h2>Policy analytics</h2><span className="cc-sub">{periodLabel(f)}{f.pol ? ' · ' + POL.find(p => p.id === f.pol)!.short : ''}{f.plan ? ' · plan ' + f.plan : ''}</span></div>
     <div className="cc-row3 an-row">
       <AnCard eyebrow="Premium (PKR) · by policy year" title={sh(premV[premV.length - 1])} chip={<a className="chip" href="#/policy">{premPick.length} {premPick.length === 1 ? 'policy' : 'policies'}</a>}
-        seg={<AnSeg label="Policy" value={af.prem} onChange={prem => setAf(x => ({...x, prem}))} options={[['', 'All'], ...pols.map(p => [p.id, p.short])]} />}
+        seg={<AnSeg label="Policy" value={af.prem} onChange={prem => setAf(x => ({...x, prem}))} options={[['', 'All'], ...pols.map(p => [p.id, p.short] as const)]} />}
         labels={PYEARS.map(y => 'FY' + y.slice(-2))} values={premV} axis={ax} tt={yTitle} unit={v => 'PKR ' + fmt(v)} what="Premium"
         note={premV.length > 1 && premV[premV.length - 2] ? `${premV[premV.length - 1] >= premV[premV.length - 2] ? 'Up' : 'Down'} ${pct(Math.abs(premV[premV.length - 1] - premV[premV.length - 2]), premV[premV.length - 2])} on last policy year.` : ''} />
       <AnCard eyebrow="Lives covered · by month end" title={fmt(liveV[liveV.length - 1] ?? 0)} chip={<span className="chip chip--ok">+{fmt(livePick.filter(x => joinM(x) > 0).length)} after 1 Apr</span>}
@@ -103,7 +109,7 @@ export default function Reports() {
 
     <div className="cc-row3 an-row">
       <AnShell eyebrow="Premium and claims paid · by year" title={pct(pd2[LY], pv2[LY]) + ' paid'} chip={<span className="chip">this year</span>}
-        seg={<AnSeg label="Policy" value={bf.pol} onChange={pol => setBf(x => ({...x, pol}))} options={[['', 'All'], ...pols.map(p => [p.id, p.short])]} />}
+        seg={<AnSeg label="Policy" value={bf.pol} onChange={pol => setBf(x => ({...x, pol}))} options={[['', 'All'], ...pols.map(p => [p.id, p.short] as const)]} />}
         note={LY ? `Last policy year, claims paid ${pct(pd2[LY - 1], pv2[LY - 1])} of premium. This year is to date.` : ''}>
         <Legend items={[['Premium', 'var(--st-proc)'], ['Claims paid', 'var(--st-paid)']]} />
         <Combo key={'pp' + bf.pol} soFar="to date" group height={170} label="Premium against claims paid, by policy year" labels={PYEARS.map(y => 'FY' + y.slice(-2))} axis={ax} title={yTitle}
@@ -162,7 +168,7 @@ export default function Reports() {
           <div className="db-figs">{[['Sent', fmt(EN.length)], ['Open', fmt(EN.filter(r => R.EN_OPEN.includes(r.st)).length)], ['Premium added (PKR)', sh(effects.filter(v => v > 0).reduce((s, v) => s + v, 0))], ['Premium saved (PKR)', sh(Math.abs(effects.filter(v => v < 0).reduce((s, v) => s + v, 0)))]]
             .map(([l, v]) => <div key={l}><span className="cc-label">{l}</span><span className="cc-stat">{v}</span></div>)}</div>
           <Legend items={S.EN_GROUPS.map(g => [g[0], g[1]])} />
-          {types.length ? <div className="cc-rows">{types.map(([t, a]) => { const parts = S.EN_GROUPS.map(g => [g, a.filter(r => g[2].includes(r.st)).length]).filter(x => x[1]);
+          {types.length ? <div className="cc-rows">{types.map(([t, a]) => { const parts = S.EN_GROUPS.map(g => [g, a.filter(r => g[2].includes(r.st)).length] as const).filter(x => x[1]);
             return <a className="r" key={t} href="#/requests?sec=endorse" aria-label={`${R.EN_TYPES[t]}: ${a.length}, ${parts.map(([g, k]) => g[0].toLowerCase() + ' ' + k).join(', ')}`}>
               <span className="r__top"><span className="n">{R.EN_TYPES[t]}</span><span className="v">{a.length}</span></span>
               <span className="cc-bar" style={{width: a.length / emax * 100 + '%'}}>{parts.map(([g, k]) => <span key={g[0]} style={{width: k / a.length * 100 + '%', background: g[1]}} />)}</span></a>; })}</div>

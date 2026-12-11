@@ -1,31 +1,33 @@
-import {useEffect} from 'react';
-import {Card, PageHeader, Tag, Note, Facts} from '../components/ui.jsx';
-import {ClaimsTable, BenefitsRef} from '../forms/RevisionForm.jsx';
-import * as S from '../data/seed.js';
-import * as R from '../data/requests.js';
-import {notify, go, useDemo} from '../lib/store.js';
+import {useEffect, type ReactNode} from 'react';
+import {Card, PageHeader, Tag, Note, Facts} from '../components/ui';
+import {ClaimsTable, BenefitsRef} from '../forms/RevisionForm';
+import * as S from '../data/seed';
+import * as R from '../data/requests';
+import type {Revision as RevisionT, RevItem} from '../api/schema';
+import type {PageProps} from '../router';
+import {useInsurerDecide, useRevisions} from '../api/queries';
+import {go, useDemo} from '../lib/store';
 
-const SIM = [['approve', 'Approve'], ['docs', 'Documents required'], ['reject', 'Reject']];
+type Decision = 'docs' | 'reject' | 'approve';
+const SIM: [Decision, string][] = [['approve', 'Approve'], ['docs', 'Documents required'], ['reject', 'Reject']];
 
-export default function Revision({arg}) {
+export default function Revision({arg}: Pick<PageProps, 'arg'>) {
   const demoOn = useDemo();
-  const r = R.BRQ.find(x => x.id === arg);
+  const r = useRevisions().find(x => x.id === arg);
+  const insurer = useInsurerDecide();
   useEffect(() => { if (!r) go('#/requests?sec=benefit'); }, [r]);
   if (!r) return null;
-  const e = R.empOf(r.emp), tot = R.brTotal(r), ap = R.brTotal(r, 'appr'), cnt = s => r.items.filter(i => i.st === s).length;
+  const e = R.empOf(r.emp), tot = R.brTotal(r), ap = R.brTotal(r, 'appr'), cnt = (s: RevItem['st']) => r.items.filter(i => i.st === s).length;
   const open = r.items.filter(i => R.BR_OPEN.includes(i.st)), docs = cnt('Documents required');
-  const status = {
+  const status = ({
     'Sent to insurer': <Note>Sent on {R.fD(r.created)}. The insurer decides each claim and pays approved amounts from one of the options you agreed to. You get a notification when they decide.</Note>,
     'Documents required': <Note kind="warn">The insurer needs documents for {docs} {docs === 1 ? 'claim' : 'claims'}. They are listed with the claims below; send them to {R.INS_EMAIL}.</Note>,
     'Approved': <Note kind="ok">All claims approved: PKR {S.fmt(ap)}. Where it was paid from is shown with each claim.</Note>,
     'Rejected': <Note kind="err">The insurer rejected the claims in this request. The reason is shown with each claim.</Note>,
     'Decided': <Note kind="ok">The insurer decided every claim: {cnt('Approved')} approved (PKR {S.fmt(ap)}), {cnt('Rejected')} rejected.</Note>,
-  }[r.st];
-  const decide = (no, kind) => {
-    R.insDecide(r, no, kind, R.TODAY);
-    const st = r.items.find(i => i.no === no).st;
-    notify(st === 'Approved' ? `The insurer approved claim ${no} on claim revision ${r.id}` : st === 'Documents required' ? `The insurer asked for documents for claim ${no} on claim revision ${r.id}` : `The insurer rejected claim ${no} on claim revision ${r.id}`, '#/benefit/' + r.id);
-  };
+  } satisfies Record<RevisionT['st'], ReactNode>)[r.st];
+  /* the insurer decides one claim; it adds its own notification */
+  const decide = (no: string, kind: Decision) => insurer.mutate({id: r.id, no, kind});
 
   return <>
     <PageHeader crumbs={[['Requests', '#/requests?sec=benefit'], ['Claim revisions', '#/requests?sec=benefit'], [r.id]]} title={`${e.name}: claim revision`} actions={<Tag st={r.st} map={R.BR_ST} />} />

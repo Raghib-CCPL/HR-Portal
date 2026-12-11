@@ -1,13 +1,13 @@
 import {useState} from 'react';
-import {Card, PageHeader, Table} from '../components/ui.jsx';
-import {Combo, HBars} from '../components/charts.jsx';
-import * as S from '../data/seed.js';
-import * as W from '../data/wellbeing.js';
-import {toast} from '../lib/store.js';
+import {Card, PageHeader, Table} from '../components/ui';
+import {Combo, HBars, type HBar} from '../components/charts';
+import * as S from '../data/seed';
+import * as W from '../data/wellbeing';
+import {toast} from '../lib/store';
 
 const NOTE = <span className="cc-sub">Causes with fewer than {W.WB_FLOOR} claims are not compared. The comparison uses grouped counts; each claim also shows its own diagnosis.</span>;
 
-function Alert({picked, onPick}) {
+function Alert({picked, onPick}: {picked: string, onPick: (k: string) => void}) {
   const hits = W.wbHits().slice(0, 3);
   if (S.CLAIMS.length < 20) return <Card className="wb-alert"><h2>Not enough claims yet to compare</h2><p className="cc-sub">Once there are about 20 claims, this page compares each cause between employees and their families.</p>{NOTE}</Card>;
   if (!hits.length) {
@@ -15,7 +15,7 @@ function Alert({picked, onPick}) {
     return <Card className="wb-alert"><span className="cc-tag start">No unusual pattern</span><h2>Employees and their families are affected alike</h2><p className="cc-sub">For the most common cause, {W.WB_GROUPS[top.k].n.toLowerCase()}, employees have {top.er.toFixed(1)} claims per 100 and family members {top.fr.toFixed(1)} per 100.</p>{NOTE}</Card>;
   }
   const h = hits.find(x => x.k === picked) || hits[0], g = W.WB_GROUPS[h.k];
-  const s = W.wbData().find(x => x.k === h.k), peak = s.m.indexOf(Math.max(...s.m)), ages = Object.entries(s.ab).sort((a, b) => b[1] - a[1])[0];
+  const s = W.wbData().find(x => x.k === h.k)!, peak = s.m.indexOf(Math.max(...s.m)), ages = Object.entries(s.ab).sort((a, b) => b[1] - a[1])[0];
   const why = `${g.n} caused ${s.n} claims (${Math.round(s.n / S.CLAIMS.length * 100)}%) and ${S.pk(s.amt)} approved. Claims were highest in ${W.MFULL_W[peak]}${ages ? `, and the largest age group is ${ages[0]} (${Math.round(ages[1] / s.n * 100)}%)` : ''}.`;
   const copy = () => {
     const text = `${g.prog}\n${why}\n` + g.tips.map((t, i) => `${i + 1}. ${t}`).join('\n');
@@ -45,15 +45,15 @@ export default function Wellbeing() {
   const [alert, setAlert] = useState(''), [sel, setSel] = useState('');
   const s = G.find(x => x.k === sel) || ranked[0], g = W.WB_GROUPS[s.k];
   const cut = S.MONTHS.length - 3, late = S.CLAIMS.filter(c => c.m >= cut).length, early = N - late;
-  const sum = a => a.reduce((x, y) => x + y, 0);
-  const trend = x => { const d = sum(x.m.slice(cut)) / late * 100 - sum(x.m.slice(0, cut)) / early * 100; return d >= 2 ? 1 : d <= -2 ? -1 : 0; };
+  const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
+  const trend = (x: W.WbCause) => { const d = sum(x.m.slice(cut)) / late * 100 - sum(x.m.slice(0, cut)) / early * 100; return d >= 2 ? 1 : d <= -2 ? -1 : 0; };
   const hitKeys = W.wbHits().map(x => x.k);
   /* each cause's label and colour: red worth checking, amber rising, slate steady or fewer */
-  const look = x => hitKeys.includes(x.k) ? ['Worth checking', 'err', 'var(--st-rej)'] : trend(x) > 0 ? ['Rising', 'warn', 'var(--st-docs)'] : trend(x) < 0 ? ['Fewer', '', 'var(--st-proc)'] : ['Steady', '', 'var(--st-proc)'];
-  const arrowOf = x => [' →', ' ↑', ' ↓'].at(trend(x));
+  const look = (x: W.WbCause): [string, string, string] => hitKeys.includes(x.k) ? ['Worth checking', 'err', 'var(--st-rej)'] : trend(x) > 0 ? ['Rising', 'warn', 'var(--st-docs)'] : trend(x) < 0 ? ['Fewer', '', 'var(--st-proc)'] : ['Steady', '', 'var(--st-proc)'];
+  const arrowOf = (x: W.WbCause) => [' →', ' ↑', ' ↓'].at(trend(x));
   const sg = W.wbSignals().find(x => x.k === s.k);
-  const bands = W.WB_BANDS.map(b => [b, s.ab[b] || 0]), small = sum(bands.filter(x => x[1] > 0 && x[1] < F).map(x => x[1]));
-  const ageRows = bands.filter(x => x[1] >= F).map(([b, v]) => [b, v, 'var(--st-proc)', Math.round(v / s.n * 100) + '%']);
+  const bands = W.WB_BANDS.map(b => [b, s.ab[b] || 0] as const), small = sum(bands.filter(x => x[1] > 0 && x[1] < F).map(x => x[1]));
+  const ageRows: HBar[] = bands.filter(x => x[1] >= F).map(([b, v]): HBar => [b, v, 'var(--st-proc)', Math.round(v / s.n * 100) + '%']);
   if (small >= F) ageRows.push(['Other age groups', small, 'var(--st-proc)', Math.round(small / s.n * 100) + '%']);
   const icds = Object.values(s.icd).sort((a, b) => b.n - a.n), shown = icds.filter(e => e.n >= F);
   const rest = icds.filter(e => e.n < F).reduce((t, e) => ({n: t.n + e.n, amt: t.amt + e.amt}), {n: 0, amt: 0});
@@ -81,7 +81,7 @@ export default function Wellbeing() {
       </div>
       <Card title={g.n} sub={`${s.n} claims · ${S.pk(s.amt)} approved`} actions={(() => { const [lab, tone] = look(s); return <span className={`chip${tone ? ' chip--' + tone : ''}`}>{lab}</span>; })()}>
         {sg && !W.WB_SKIP.includes(s.k) && <div className="wb-who"><span className="cc-label">Claims per 100 people{sg.fires ? ', flagged below' : ', no clear difference'}</span>
-          {[['Employees', sg.er, 'var(--st-rej)', 'emp'], ['Family members', sg.fr, 'var(--st-proc)', 'fam']].map(([n, v, c, w]) => <div key={n}>
+          {([['Employees', sg.er, 'var(--st-rej)', 'emp'], ['Family members', sg.fr, 'var(--st-proc)', 'fam']] as const).map(([n, v, c, w]) => <div key={n}>
             <div><a href={`#/claims?dx=${s.k}&who=${w}`}>{n}</a><span>{v.toFixed(1)}</span></div>
             <div className="cc-bar"><span style={{width: v / Math.max(sg.er, sg.fr, .1) * 100 + '%', background: sg.fires ? c : 'var(--series-b)'}} /></div></div>)}</div>}
         <span className="cc-label">When claims happen: number of claims by month. Time a programme just before the busy months.</span>

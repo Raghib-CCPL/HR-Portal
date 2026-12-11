@@ -1,17 +1,19 @@
-import {useState} from 'react';
-import Icon from '../components/Icon.jsx';
+import {useState, type ChangeEvent} from 'react';
+import Icon from '../components/Icon';
 import mark from '../../assets/crescentcare-mark.png';
-import {toast, useDemo} from '../lib/store.js';
+import {toast, useDemo} from '../lib/store';
 
 /* sign-in, look 4 (2026-12-11): light split; a faint large logo, a two-tone headline, the three points as small cards and the privacy note as a card */
-const POINTS = [['claim', 'blue', 'Every claim', 'Cashless and reimbursement, intimation to payment'], ['users', 'teal', 'Every member', 'Add, change and remove without paperwork'], ['heart', 'green', 'Health patterns', 'Grouped diagnosis trends, with what to check']];
-const COMPANIES = {'2001-004': 'Acme Textiles'}; // demo: the company a code belongs to
+const POINTS: [string, string, string, string][] = [['claim', 'blue', 'Every claim', 'Cashless and reimbursement, intimation to payment'], ['users', 'teal', 'Every member', 'Add, change and remove without paperwork'], ['heart', 'green', 'Health patterns', 'Grouped diagnosis trends, with what to check']];
+const COMPANIES: Record<string, string> = {'2001-004': 'Acme Textiles'}; // demo: the company a code belongs to
 
-export default function Login({onSignIn}) {
+type Fields = {code: string, email: string, pw: string};
+
+export default function Login({onSignIn}: {onSignIn: () => void}) {
   const demoOn = useDemo();
-  const [f, set] = useState({code: '2001-004', email: 'hr@acmetextiles.example', pw: 'demo1234'});
+  const [f, set] = useState<Fields>({code: '2001-004', email: 'hr@acmetextiles.example', pw: 'demo1234'});
   const [show, setShow] = useState(false);
-  const bind = k => ({id: 'lg-' + k, value: f[k], required: true, onChange: e => set({...f, [k]: e.target.value})});
+  const bind = (k: keyof Fields) => ({id: 'lg-' + k, value: f[k], required: true, onChange: (e: ChangeEvent<HTMLInputElement>) => set({...f, [k]: e.target.value})});
   const company = COMPANIES[f.code.trim()];
   return (
     <div className="login">

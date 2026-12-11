@@ -1,15 +1,17 @@
 import {useEffect, useState} from 'react';
-import Icon from '../components/Icon.jsx';
-import {Card, Tag, Person, InHeader, ChipSelect, CountUp} from '../components/ui.jsx';
-import {Combo, TickGauge} from '../components/charts.jsx';
-import EndorsementForm from '../forms/EndorsementForm.jsx';
-import RevisionForm from '../forms/RevisionForm.jsx';
-import * as S from '../data/seed.js';
-import * as R from '../data/requests.js';
-import {wbAttn} from '../data/wellbeing.js';
-import {useFilters, openModal, go} from '../lib/store.js';
-import {CLAIMS, EMP, DET, MONTHS, fmt, sh, ax, sum, yr, pct, periodLabel, dashData, lower, soFarOf} from './dash/data.js';
-import {DashFilters, Ring, ViewSwitch, Arrow} from './dash/parts.jsx';
+import Icon from '../components/Icon';
+import {Card, Tag, Person, InHeader, ChipSelect, CountUp} from '../components/ui';
+import {Combo, TickGauge, type TipRow} from '../components/charts';
+import EndorsementForm from '../forms/EndorsementForm';
+import RevisionForm from '../forms/RevisionForm';
+import * as S from '../data/seed';
+import * as R from '../data/requests';
+import {wbAttn} from '../data/wellbeing';
+import {useFilters, openModal, go} from '../lib/store';
+import {useEndorsements, useRevisions} from '../api/queries';
+import type {Claim, EnType, Endorsement, Revision} from '../api/schema';
+import {CLAIMS, EMP, DET, MONTHS, fmt, sh, ax, sum, yr, pct, periodLabel, dashData, lower, soFarOf, type DashF} from './dash/data';
+import {DashFilters, Ring, ViewSwitch, Arrow, type ChartView} from './dash/parts';
 
 /* the greeting and the live date in Karachi; it sits in the top bar beside the search */
 function Greeting() {
@@ -25,8 +27,9 @@ function Greeting() {
 
 /* the things HR does most, as five tiles with a one-line hint: the first is blue, the rest white */
 function QuickActions() {
-  const end = type => () => openModal('New endorsement', <EndorsementForm type={type} />, true);
-  const actions = [['userPlus', 'Add employee', 'or a dependent', end('add'), 'main'], ['userMinus', 'Remove from cover', 'Employee or family', end('del'), 'red'],
+  const end = (type: EnType) => () => openModal('New endorsement', <EndorsementForm type={type} />, true);
+  /* icon, label, hint, what it does, colour */
+  const actions: [string, string, string, () => void, string][] = [['userPlus', 'Add employee', 'or a dependent', end('add'), 'main'], ['userMinus', 'Remove from cover', 'Employee or family', end('del'), 'red'],
     ['swap', 'Change a plan', 'After a grade change', end('plan'), 'teal'], ['claim', 'Claim revision', 'Ask the insurer again', () => openModal('Claim revision request', <RevisionForm />, true), 'amber'],
     ['download', 'Forms and lists', 'PDF downloads', () => go('#/downloads'), 'blue']];
   const [main, ...rest] = actions;
@@ -36,27 +39,29 @@ function QuickActions() {
       <span className="qa3__ic" aria-hidden="true"><Icon name={icon} /></span>{label}</button>)}</div>
   </section>;
 }
-/* the company-wide to-do list; the filters do not apply to it */
-function attention() {
+/* the company-wide to-do list; the filters do not apply to it. Each item: warn, title, hint, count, link */
+type Attn = [boolean, string, string, number, string];
+function attention(ends: Endorsement[], revs: Revision[]): Attn[] {
   const docs = CLAIMS.filter(c => c.st === 'Documents pending').sort((a, b) => a.m - b.m || a.day - b.day);
+  const docsItem: Attn[] = docs.length ? [[true, 'Claims waiting for documents', `Oldest: ${docs[0].doc.toLowerCase()} for ${docs[0].name}, claim received ${docs[0].date}`, docs.length, '#/claims?st=Documents pending']] : [];
   return [
-    ...(docs.length ? [[true, 'Claims waiting for documents', `Oldest: ${docs[0].doc.toLowerCase()} for ${docs[0].name}, claim received ${docs[0].date}`, docs.length, '#/claims?st=Documents pending']] : []),
-    ...wbAttn().map(([, t, s, v, h]) => [true, t, s, v, h]),
+    ...docsItem,
+    ...wbAttn().map(([, t, s, v, h]): Attn => [true, t, s, v, h]),
     [true, 'Families close to their yearly limit', 'Over 90% of a limit used', EMP.filter(e => S.famPct(e) >= .9).length, '#/insured?near=1'],
-    [true, 'Claim revisions needing documents', 'The insurer asked for documents before deciding', R.BRQ.filter(r => r.st === 'Documents required').length, '#/requests?sec=benefit&st=Documents required'],
-    [false, 'Endorsements that need information', 'The insurer asked a question before endorsing', R.ENDS.filter(r => r.st === 'Information needed').length, '#/requests?sec=endorse&st=Information needed'],
+    [true, 'Claim revisions needing documents', 'The insurer asked for documents before deciding', revs.filter(r => r.st === 'Documents required').length, '#/requests?sec=benefit&st=Documents required'],
+    [false, 'Endorsements that need information', 'The insurer asked a question before endorsing', ends.filter(r => r.st === 'Information needed').length, '#/requests?sec=endorse&st=Information needed'],
   ];
 }
 
-const ATTN_ICON = [['Claims waiting', 'file'], ['Workplace', 'heart'], ['Families', 'users'], ['Claim revisions', 'claim'], ['Endorsements', 'swap']];
-const LC_TABS = [['', 'All', 'var(--accent)'], ['Processing', 'Being processed', 'var(--st-proc)'], ['Documents pending', 'Docs pending', 'var(--st-docs)'], ['Approved', 'Approved', 'var(--st-appr)'], ['Paid', 'Paid', 'var(--st-paid)'], ['Rejected', 'Rejected', 'var(--st-rej)']];
+const ATTN_ICON: [string, string][] = [['Claims waiting', 'file'], ['Workplace', 'heart'], ['Families', 'users'], ['Claim revisions', 'claim'], ['Endorsements', 'swap']];
+const LC_TABS: [string, string, string][] = [['', 'All', 'var(--accent)'], ['Processing', 'Being processed', 'var(--st-proc)'], ['Documents pending', 'Docs pending', 'var(--st-docs)'], ['Approved', 'Approved', 'var(--st-appr)'], ['Paid', 'Paid', 'var(--st-paid)'], ['Rejected', 'Rejected', 'var(--st-rej)']];
 
 /* Home: the latest claims, with a status filter and an amount that is never just a dash */
-function LatestClaims({L}) {
+function LatestClaims({L}: {L: Claim[]}) {
   const [st, setSt] = useState('');
   const list = st ? L.filter(c => c.st === st) : L, rows = list.slice(0, 5);
-  const amount = c => S.apprM(c) !== '–' ? [fmt(c.appr), c.st === 'Paid' ? 'paid' : 'approved'] : c.st === 'Rejected' ? ['–', 'not covered'] : [fmt(c.billed), 'billed'];
-  return <Card className="lc-card" title="Latest claim updates" actions={<ChipSelect label="Status" value={st} onChange={setSt} options={LC_TABS.map(([v, l]) => [v, `${l} · ${v ? L.filter(x => x.st === v).length : L.length}`])} />}>
+  const amount = (c: Claim) => S.apprM(c) !== '–' ? [fmt(c.appr), c.st === 'Paid' ? 'paid' : 'approved'] : c.st === 'Rejected' ? ['–', 'not covered'] : [fmt(c.billed), 'billed'];
+  return <Card className="lc-card" title="Latest claim updates" actions={<ChipSelect<string> label="Status" value={st} onChange={setSt} options={LC_TABS.map(([v, l]) => [v, `${l} · ${v ? L.filter(x => x.st === v).length : L.length}`])} />}>
     {rows.length ? <div className="lc-feed">{rows.map(c => { const [amt, what] = amount(c); return <a className="lc-row" key={c.no} href={'#/claim/' + c.no}>
       <Person name={c.name} sub={`${c.no} · ${c.rel}`} /><Tag st={c.st} /><span className="lc-amt"><b>{amt}</b><small>{what}</small></span></a>; })}</div>
       : <p className="cc-empty">No claims with this status in this period.</p>}
@@ -68,32 +73,34 @@ function LatestClaims({L}) {
 
 
 export default function Home() {
-  const [f, set] = useFilters('home', {pol: '', plan: '', period: 'ytd', from: 0, to: MONTHS.length - 1});
+  const [f, set] = useFilters<DashF>('home', {pol: '', plan: '', period: 'ytd', from: 0, to: MONTHS.length - 1});
+  const ends = useEndorsements(), revs = useRevisions();
   const {last, pols, inPeriod, L, months, byM, isDec, dec, lives} = dashData(f);
-  const dClaims = q => { const s = [q, f.pol && 'pol=' + f.pol].filter(Boolean).join('&'); return '#/claims' + (s ? '?' + s : ''); };
+  const dClaims = (q: string) => { const s = [q, f.pol && 'pol=' + f.pol].filter(Boolean).join('&'); return '#/claims' + (s ? '?' + s : ''); };
   const paid = L.filter(c => c.st === 'Paid');
   const apprAmt = sum(dec, 'appr'), docsL = L.filter(c => c.st === 'Documents pending').sort((a, b) => a.m - b.m || a.day - b.day);
-  const attn = attention(), openItems = attn.reduce((t, r) => t + r[3], 0), most = attn.find(r => r[0] && r[3] > 0);
+  const attn = attention(ends, revs), openItems = attn.reduce((t, r) => t + r[3], 0), most = attn.find(r => r[0] && r[3] > 0);
 
 
   const pools = pols.filter(p => DET[p.id].pool).map(p => ({
     p, size: DET[p.id].pool, used: sum(S.poolOf(p.id).filter(inPeriod), 'appr'),
-    com: R.brItems().filter(x => x.st === 'Approved' && x.src === 'pool' && x.c.pol === p.id && inPeriod(x.c)).reduce((s, x) => s + x.appr, 0),
+    com: revs.flatMap(r => r.items).filter(x => x.st === 'Approved' && x.src === 'pool' && R.claimOf(x.no).pol === p.id && inPeriod(R.claimOf(x.no))).reduce((s, x) => s + x.appr, 0),
   }));
   const pSize = pools.reduce((s, x) => s + x.size, 0), pUsed = pools.reduce((s, x) => s + x.used + x.com, 0);
 
   // money chart's own filters: claim type, who the patient is, which lines, lines or bars
-  const [cf, setCf] = useState({type: '', who: '', show: ['appr', 'paid'], view: 'line'});
-  const cOk = c => (!cf.type || c.type === cf.type) && (!cf.who || (cf.who === 'emp') === (c.rel === 'Self'));
+  const [cf, setCf] = useState<{type: string, who: string, show: string[], view: ChartView}>({type: '', who: '', show: ['appr', 'paid'], view: 'line'});
+  const cOk = (c: Claim) => (!cf.type || c.type === cf.type) && (!cf.who || (cf.who === 'emp') === (c.rel === 'Self'));
   const cL = L.filter(cOk), cBy = byM.map(a => a.filter(cOk));
-  const SERIES = [['bill', 'Billed', 'var(--series-a)', a => sum(a, 'billed')], ['appr', 'Approved', 'var(--st-appr)', a => sum(a.filter(isDec), 'appr')], ['paid', 'Paid', 'var(--st-paid)', a => sum(a, 'paid')]];
+  /* key, name, colour, the figure for a list of claims */
+  const SERIES: [string, string, string, (a: Claim[]) => number][] = [['bill', 'Billed', 'var(--series-a)', a => sum(a, 'billed')], ['appr', 'Approved', 'var(--st-appr)', a => sum(a.filter(isDec), 'appr')], ['paid', 'Paid', 'var(--st-paid)', a => sum(a, 'paid')]];
   const shown = SERIES.filter(s => cf.show.includes(s[0])).map(([, name, color, get]) => ({name, color, values: cBy.map(get)}));
-  const toggle = k => setCf(c => ({...c, show: c.show.includes(k) ? (c.show.length > 1 ? c.show.filter(x => x !== k) : c.show) : [...c.show, k]}));
+  const toggle = (k: string) => setCf(c => ({...c, show: c.show.includes(k) ? (c.show.length > 1 ? c.show.filter(x => x !== k) : c.show) : [...c.show, k]}));
 
 
 
 
-  const groups = S.SGROUPS.map(g => [g, L.filter(c => g[2].includes(c.st)).length]), gmax = Math.max(1, ...groups.map(x => x[1]));
+  const groups = S.SGROUPS.map(g => [g, L.filter(c => g[2].includes(c.st)).length] as const), gmax = Math.max(1, ...groups.map(x => x[1]));
   const settled = L.length ? Math.round(paid.length / L.length * 100) : 0;
   const emps = lives.filter(x => x.rel === 'Self').length, paidAmt = sum(paid, 'paid');
   const fkey = [f.period, f.pol, f.plan, f.from, f.to].join('|');
@@ -151,7 +158,7 @@ export default function Home() {
       </div>
       <Combo key={cf.view + cf.type + cf.who + cf.show.join()} label="Claims money by month" soFar={soFarOf(last)} labels={months} axis={ax} title={i => yr(months[i])} height={260}
         lines={cf.view === 'line' ? shown : []} bars={cf.view === 'bar' ? shown : []} group
-        rows={i => [...SERIES.map(([, name, color, get]) => [color, name, 'PKR ' + fmt(get(cBy[i]))]), ['', 'Claims', fmt(cBy[i].length)]]} />
+        rows={i => [...SERIES.map(([, name, color, get]): TipRow => [color, name, 'PKR ' + fmt(get(cBy[i]))]), ['', 'Claims', fmt(cBy[i].length)]]} />
     </Card>
 
     {pSize > 0 && <section className="pool-strip" aria-label="Corporate pool">

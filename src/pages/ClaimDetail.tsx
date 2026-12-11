@@ -1,36 +1,41 @@
 import {useEffect} from 'react';
-import Icon from '../components/Icon.jsx';
-import {Card, PageHeader, Tag, Note, Person} from '../components/ui.jsx';
-import RevisionForm from '../forms/RevisionForm.jsx';
-import * as S from '../data/seed.js';
-import * as R from '../data/requests.js';
-import {WB_GROUPS, wbDx} from '../data/wellbeing.js';
-import {openModal, go} from '../lib/store.js';
+import Icon from '../components/Icon';
+import {Card, PageHeader, Tag, Note, Person} from '../components/ui';
+import RevisionForm from '../forms/RevisionForm';
+import * as S from '../data/seed';
+import * as R from '../data/requests';
+import {WB_GROUPS, wbDx} from '../data/wellbeing';
+import {openModal, go} from '../lib/store';
+import {useRevisions} from '../api/queries';
+import type {Claim} from '../api/schema';
+import type {PageProps} from '../router';
 
-const STEP_TAG = {done: 'Complete', stop: 'Closed', now: 'Current'};
+const STEP_TAG: Partial<Record<S.Step[2], string>> = {done: 'Complete', stop: 'Closed', now: 'Current'};
 
 /* a claim rejected or cut because a limit was used up can be sent to the insurer for revision */
-function OverLimit({c}) {
+function OverLimit({c}: {c: Claim}) {
+  useRevisions(); /* read through the query, so this card updates after a claim revision changes */
   if (!(c.over > 0)) return null;
   const r = R.brOf(c.no), it = r?.items.find(i => i.no === c.no);
   return (
     <Card title="Limit used up on this claim" sub={`PKR ${S.fmt(c.over)} not covered: ${R.limitWhy(c)}. The employee can ask, through you, for it to be paid from another benefit within the policy, the corporate pool or ex-gratia.`}>
-      {r && <a className="cc-item" href={'#/benefit/' + r.id}><span className="cc-item__text"><span className="cc-item__title">Claim revision {r.id}</span><span className="cc-sub">PKR {S.fmt(it.amt)} requested · {R.itemDecision(it)}</span></span><Tag st={it.st} map={R.CL_ST} /></a>}
+      {r && it && <a className="cc-item" href={'#/benefit/' + r.id}><span className="cc-item__text"><span className="cc-item__title">Claim revision {r.id}</span><span className="cc-sub">PKR {S.fmt(it.amt)} requested · {R.itemDecision(it)}</span></span><Tag st={it.st} map={R.CL_ST} /></a>}
       {it?.st === 'Approved' && <Note kind="ok"><strong>Paid on revision:</strong> PKR {S.fmt(it.appr)} from {R.srcLabel(it).replace(/^C/, 'c')}.</Note>}
       {R.brFree(c) && <button type="button" className="cc-btn cc-btn--secondary start" onClick={() => openModal('Claim revision request', <RevisionForm claimNo={c.no} />, true)}>Claim revision request</button>}
     </Card>
   );
 }
 
-export default function ClaimDetail({arg}) {
+export default function ClaimDetail({arg}: PageProps) {
   const c = S.CLAIMS.find(x => x.no === arg);
   useEffect(() => { if (!c) go('#/claims'); }, [c]);
   if (!c) return null;
   const all = S.stepsFor(c), doneN = all.filter(x => x[2] === 'done').length;
   const rej = c.st === 'Rejected', e = R.empOf(c.emp), paidOn = all[all.length - 1][1].split(' · ')[0];
-  const tiles = [[rej && c.type === 'Pre-auth' ? 'Estimated cost' : 'Billed', c.billed], ['Approved', S.decided(c) ? c.appr : null], ['Not covered', S.decided(c) ? c.billed - c.appr : null]];
-  const facts = [['Provider', c.hosp], ['Submitted', c.date + ' 2026'], ['Condition', WB_GROUPS[wbDx(c).g].n], ['Designation', e.desig], ['Policy', S.polName(c.pol) + ', plan ' + e.plan],
-    ...(c.st === 'Paid' ? [['Paid', `PKR ${S.fmt(c.paid)} on ${paidOn}`]] : [])];
+  const tiles: [string, number | null][] = [[rej && c.type === 'Pre-auth' ? 'Estimated cost' : 'Billed', c.billed], ['Approved', S.decided(c) ? c.appr : null], ['Not covered', S.decided(c) ? c.billed - c.appr : null]];
+  const paid: [string, string][] = c.st === 'Paid' ? [['Paid', `PKR ${S.fmt(c.paid)} on ${paidOn}`]] : [];
+  const facts: [string, string][] = [['Provider', c.hosp], ['Submitted', c.date + ' 2026'], ['Condition', WB_GROUPS[wbDx(c).g].n], ['Designation', e.desig], ['Policy', S.polName(c.pol) + ', plan ' + e.plan],
+    ...paid];
 
   return <>
     <PageHeader crumbs={[['Claims', '#/claims'], [c.no]]} title={`Claim ${c.no}`} sub={`${S.polName(c.pol)} · ${c.type}`} actions={<Tag st={c.st} />} />

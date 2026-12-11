@@ -1,17 +1,20 @@
-import {useEffect, useState} from 'react';
-import Icon from '../components/Icon.jsx';
-import {List, Card, PageHeader, Table, Row, Tag, Note, Avatar, Person, Pager, DownloadMenu} from '../components/ui.jsx';
-import EndorsementForm from '../forms/EndorsementForm.jsx';
-import {ClaimRows} from './Claims.jsx';
-import {personHref} from './Employees.jsx';
-import * as S from '../data/seed.js';
-import * as R from '../data/requests.js';
-import {csv, pdf, openModal, go} from '../lib/store.js';
+import {useEffect, useState, type ReactNode} from 'react';
+import Icon from '../components/Icon';
+import {List, Card, PageHeader, Table, Row, Tag, Note, Avatar, Person, Pager, DownloadMenu} from '../components/ui';
+import EndorsementForm from '../forms/EndorsementForm';
+import {ClaimRows} from './Claims';
+import {personHref} from './Employees';
+import * as S from '../data/seed';
+import * as R from '../data/requests';
+import {csv, pdf, openModal, go} from '../lib/store';
+import {useEndorsements, useRevisions} from '../api/queries';
+import type {Employee, MemberRow} from '../api/schema';
+import type {PageProps} from '../router';
 
 const PER = 10;
-const memberOf = (e, code) => S.MEMBERS.find(y => y.e === e && y.code === code);
+const memberOf = (e: Employee, code: string): MemberRow => S.MEMBERS.find(y => y.e === e && y.code === code)!;
 
-function FamilyLimits({e}) {
+function FamilyLimits({e}: {e: Employee}) {
   const util = S.famUtil(e), worst = util.find(r => r[4] >= .9);
   return <>
     <p className="cc-sub">All {e.members.length} family members together, plan {e.plan}, PKR. {S.PERIOD}.</p>
@@ -23,19 +26,23 @@ function FamilyLimits({e}) {
   </>;
 }
 
-function RevisionUse({e}) {
+function RevisionUse({e}: {e: Employee}) {
+  useRevisions(); /* read through the query, so the table updates after a claim revision changes */
   const rows = R.revUseRows(e); if (!rows.length) return null;
   return <Card flush title="Paid through claim revisions" sub="Claims the family limit did not cover, paid another way. PKR">
     <Table heads={['Paid from', 'Policy', '#Limit', '#Used', '#Balance']}>
-      {rows.map(([n, p, l, u, b]) => <tr key={n + p}><td className="strong">{n}</td><td>{p}</td><td className="num">{typeof l === 'number' ? S.fmt(l) : <span className="cc-sub">{l}</span>}</td><td className="num">{S.fmtM(u)}</td><td className="num strong">{b === '' ? '' : S.fmt(b)}</td></tr>)}
+      {rows.map(([n, p, l, u, b]) => <tr key={n + p}><td className="strong">{n}</td><td>{p}</td><td className="num">{typeof l === 'number' ? S.fmt(l) : <span className="cc-sub">{l}</span>}</td><td className="num">{S.fmtM(u)}</td><td className="num strong">{typeof b === 'number' ? S.fmt(b) : ''}</td></tr>)}
     </Table>
   </Card>;
 }
 
-function FamilyRequests({e}) {
-  const rows = [
-    ...R.ENDS.filter(r => r.emp === e.id).map(r => ['#/endorsement/' + r.id, r.id, R.fD(r.sent), R.EN_TYPES[r.type], R.enSummary(r), <Tag key="t" st={r.st} map={R.EN_ST} />]),
-    ...R.BRQ.filter(r => r.emp === e.id).map(r => ['#/benefit/' + r.id, r.id, R.fD(r.created), 'Claim revision', `${r.items.length === 1 ? 'Claim' : 'Claims'} ${r.items.map(i => i.no).join(', ')} · PKR ${S.fmt(R.brTotal(r))}`, <Tag key="t" st={r.st} map={R.BR_ST} />]),
+function FamilyRequests({e}: {e: Employee}) {
+  const ends = useEndorsements(), revs = useRevisions();
+  /* [link, id, date, type, what, status] */
+  type ReqRow = [string, string, string, string, string, ReactNode];
+  const rows: ReqRow[] = [
+    ...ends.filter(r => r.emp === e.id).map((r): ReqRow => ['#/endorsement/' + r.id, r.id, R.fD(r.sent), R.EN_TYPES[r.type], R.enSummary(r), <Tag key="t" st={r.st} map={R.EN_ST} />]),
+    ...revs.filter(r => r.emp === e.id).map((r): ReqRow => ['#/benefit/' + r.id, r.id, R.fD(r.created), 'Claim revision', `${r.items.length === 1 ? 'Claim' : 'Claims'} ${r.items.map(i => i.no).join(', ')} · PKR ${S.fmt(R.brTotal(r))}`, <Tag key="t" st={r.st} map={R.BR_ST} />]),
   ];
   return <Card flush title="Requests for this family" sub={rows.length ? 'Endorsements and claim revisions. Select one to open it.' : 'No endorsements or claim revisions yet.'}
     actions={<button type="button" className="cc-btn cc-btn--secondary cc-btn--sm" onClick={() => openModal('New endorsement', <EndorsementForm type="mod" emp={e.id} />, true)}>New endorsement</button>}>
@@ -46,21 +53,22 @@ function FamilyRequests({e}) {
 }
 
 /* one page for an employee and for each family member: limits are shared by the family */
-export default function Profile({view, arg}) {
-  const e0 = view === 'person' && S.EMP.find(x => x.id === arg);
-  const x = view === 'person' ? e0 && S.MEMBERS.find(m => m.e === e0 && m.rel === 'Self') : S.MEMBERS.find(m => m.code === arg);
+export default function Profile({view, arg}: PageProps) {
+  const e0 = view === 'person' ? S.EMP.find(x => x.id === arg) : undefined;
+  const x = view === 'person' ? (e0 ? S.MEMBERS.find(m => m.e === e0 && m.rel === 'Self') : undefined) : S.MEMBERS.find(m => m.code === arg);
   const redirect = !x ? '#/insured' : view === 'member' && x.rel === 'Self' ? '#/person/' + x.e.id : '';
   const [page, setPage] = useState(0);
   useEffect(() => { if (redirect) go(redirect); }, [redirect]);
-  if (redirect) return null;
+  if (redirect || !x) return null;
 
   const e = x.e, self = x.rel === 'Self', n = e.members.length, first = x.name.split(' ')[0], claims = S.claimsOfMember(x);
   const report = () => csv('utilization-' + e.id, [['Policy', 'Limit PKR', 'Used PKR', 'Balance PKR', 'Used %'], ...S.famUtil(e).map(([k, l, u, b, p]) => [k, l, u, b, Math.round(p * 100)]),
     ...e.members.flatMap(m => m.pols.map(k => [`Used by ${m.name} (${m.rel}): ${S.polName(k)}`, '', S.memberUsed(memberOf(e, m.code), k), '', ''])),
     ...R.revUseRows(e).map(r => [`Claim revisions: ${r[0]}, ${r[1]}`, r[2], r[3], r[4], ''])]);
+  const trail: [ReactNode, string?][] = self ? [[x.name]] : [[e.name, '#/person/' + e.id], [x.name]];
 
   return <>
-    <PageHeader title={x.name} crumbs={[['Employees', '#/insured'], ...(self ? [[x.name]] : [[e.name, '#/person/' + e.id], [x.name]])]}
+    <PageHeader title={x.name} crumbs={[['Employees', '#/insured'], ...trail]}
       actions={self && <DownloadMenu items={[['Excel', 'Utilization report, as a spreadsheet', report, 'xls'], ['PDF', 'Utilization report, ready to print', () => pdf('Utilization report for ' + e.name), 'pdf']]} />}>
       <div className="profile">
         <Avatar name={x.name} size="lg" />
