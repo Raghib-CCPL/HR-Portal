@@ -851,3 +851,28 @@ svg.dlm__kind .fi-text { fill: #fff; font: 800 8.2px/1 var(--font-sans); letter-
 .en-step small { font-size: 13px; color: var(--mute); }
 .en-step--todo b { color: var(--mute); font-weight: 500; }
 .page-head--bar:has(.profile) > .page-head__actions { width: auto; flex: none; margin-left: auto; }
+
+/* Requests: one-line descriptions, full text on hover */
+.hl-main--one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Claims status cards: a dot, the number and a thin bar instead of a ring that is hard to read at 2% */
+.st-rcard { grid-template-columns: minmax(0, 1fr); grid-template-areas: "l" "b" "m" "s"; }
+.st-rcard .st-meter { grid-area: m; }
+.st-rcard .rcard__l { display: inline-flex; align-items: center; gap: 6px; }
+.st-meter { display: block; height: 6px; border-radius: 99px; background: var(--track); overflow: hidden; margin: 6px 0 2px; }
+.st-meter i { display: block; height: 100%; min-width: 4px; border-radius: inherit; background: var(--c); transition: width .5s ease; }
+/* numbered pages */
+.pg { display: flex; align-items: center; gap: 4px; }
+.pg__b { min-width: 34px; height: 34px; padding: 0 8px; border-radius: 10px; border: 1px solid transparent; background: none; color: var(--body); font: 500 14px var(--font-sans); cursor: pointer; display: grid; place-items: center; }
+.pg__b:hover:not(:disabled) { background: var(--surface-2); }
+.pg__b[aria-current="page"] { background: var(--accent); color: #fff; font-weight: 600; }
+.pg__arrow { border-color: var(--line); }
+.pg__arrow:first-child svg { transform: rotate(180deg); }
+.pg__arrow svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pg__b:disabled { opacity: .4; cursor: default; }
+.pg__gap { color: var(--mute); padding: 0 4px; }
+
+/* Wellbeing: the two top columns end level; the red card uses its full width */
+.wb-top { align-items: stretch; }
+.wb-col > .wb-dx { flex: 1 1 auto; }
+.wb-alert h2, .wb-alert > p { max-width: none; }
+@media (min-width: 1100px) { .wb-alert ol { max-width: none; display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; } }

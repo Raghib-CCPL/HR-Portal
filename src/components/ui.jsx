@@ -135,11 +135,12 @@ export function List({children, empty = 'Nothing matches these filters.', label}
   const has = Array.isArray(children) ? children.length > 0 : !!children;
   return <ul className="hl-list" aria-label={label}>{has ? children : <li className="hl-empty">{empty}</li>}</ul>;
 }
-export function ListRow({href, tone, av, name, sub, what, whatSub, amt, amtSub, status, children}) {
+/* whatTitle: keep the description to one line and show all of it on hover */
+export function ListRow({href, tone, av, name, sub, what, whatSub, whatTitle, amt, amtSub, status, children}) {
   return <li className={`hl-row${tone ? ' hl-row--' + tone : ''}`}>
     <span className="hl-av">{av}</span>
     <span className="hl-who"><a className="hl-link" href={href}>{name}</a>{sub && <small>{sub}</small>}</span>
-    <span className="hl-what"><span className="hl-main">{what}</span>{whatSub && <small>{whatSub}</small>}</span>
+    <span className="hl-what"><span className={whatTitle ? 'hl-main hl-main--one' : 'hl-main'} title={whatTitle}>{what}</span>{whatSub && <small>{whatSub}</small>}</span>
     <span className="hl-amt"><b>{amt}</b>{amtSub && <small>{amtSub}</small>}</span>
     <span className="hl-foot"><span className="hl-status">{status}</span><span className="hl-go">{children || <Icon name="chevron" />}</span></span>
   </li>;
@@ -163,15 +164,24 @@ export function Row({href, onClick, selected, children}) {
     onKeyDown={e => { if (e.key === 'Enter' && e.target === e.currentTarget) open(); }}>{children}</tr>;
 }
 
+/* page numbers to show: the first, the last, and the ones around the current page; null is a gap */
+const pageList = (page, pages) => {
+  if (pages <= 7) return Array.from({length: pages}, (_, i) => i);
+  const keep = new Set([0, pages - 1, page - 1, page, page + 1].filter(i => i >= 0 && i < pages));
+  if (page <= 2) [1, 2, 3].forEach(i => keep.add(i));
+  if (page >= pages - 3) [pages - 4, pages - 3, pages - 2].forEach(i => keep.add(i));
+  return [...keep].sort((a, b) => a - b).flatMap((p, i, a) => i && p - a[i - 1] > 1 ? [null, p] : [p]);
+};
 export function Pager({page, per, total, onPage, label}) {
   const pages = Math.max(1, Math.ceil(total / per));
   return (
     <div className="cc-row pager"><span className="cc-sub">{label}</span>
-      {pages > 1 && <div className="cc-row">
-        <button type="button" className="cc-btn cc-btn--secondary cc-btn--sm" disabled={page === 0} onClick={() => onPage(page - 1)}>Previous</button>
-        <span className="cc-sub">Page {page + 1} of {pages}</span>
-        <button type="button" className="cc-btn cc-btn--secondary cc-btn--sm" disabled={page >= pages - 1} onClick={() => onPage(page + 1)}>Next</button>
-      </div>}
+      {pages > 1 && <nav className="pg" aria-label="Pages">
+        <button type="button" className="pg__b pg__arrow" disabled={page === 0} onClick={() => onPage(page - 1)} aria-label="Previous page"><Icon name="chevron" /></button>
+        {pageList(page, pages).map((p, i) => p == null ? <span key={'g' + i} className="pg__gap" aria-hidden="true">…</span>
+          : <button type="button" key={p} className="pg__b" aria-current={p === page ? 'page' : undefined} aria-label={'Page ' + (p + 1)} onClick={() => onPage(p)}>{p + 1}</button>)}
+        <button type="button" className="pg__b pg__arrow" disabled={page >= pages - 1} onClick={() => onPage(page + 1)} aria-label="Next page"><Icon name="chevron" /></button>
+      </nav>}
     </div>
   );
 }
