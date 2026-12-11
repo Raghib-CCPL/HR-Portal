@@ -1,4 +1,4 @@
-import {createContext, useContext, useEffect, useId, useRef, useState, useLayoutEffect} from 'react';
+import {Component, createContext, useContext, useEffect, useId, useRef, useState, useLayoutEffect} from 'react';
 import {createPortal} from 'react-dom';
 import Icon from './Icon.jsx';
 import {TONE, initials} from '../data/seed.js';
@@ -177,7 +177,7 @@ const pageList = (page, pages) => {
 export function Pager({page, per, total, onPage, label}) {
   const pages = Math.max(1, Math.ceil(total / per));
   return (
-    <div className="cc-row pager"><span className="cc-sub">{label}</span>
+    <div className="cc-row pager"><span className="cc-sub" role="status">{label}</span>
       {pages > 1 && <nav className="pg" aria-label="Pages">
         <button type="button" className="pg__b pg__arrow" disabled={page === 0} onClick={() => onPage(page - 1)} aria-label="Previous page"><Icon name="chevron" /></button>
         {pageList(page, pages).map((p, i) => p == null ? <span key={'g' + i} className="pg__gap" aria-hidden="true">…</span>
@@ -317,5 +317,17 @@ export const ModalHost = () => ui.modal ? <Dialog key={ui.modal.id} {...ui.modal
 export function Toast() {
   const ref = useRef(null);
   useEffect(() => { const el = ref.current; if (el?.showPopover) { el.hidePopover(); if (ui.toast) el.showPopover(); } });
-  return <div ref={ref} popover="manual" className="toast" role="status">{ui.toast}</div>;
+  return <><div ref={ref} popover="manual" className="toast" aria-hidden="true">{ui.toast}</div><div className="sr-only" role="status">{ui.toast}</div></>;
+}
+
+/* if a page fails to draw, say so and offer to try again instead of a blank screen */
+export class PageGuard extends Component {
+  state = {err: null};
+  static getDerivedStateFromError(err) { return {err}; }
+  render() {
+    if (!this.state.err) return this.props.children;
+    return <div className="state-box" role="alert"><Icon name="alert" /><h2>This page could not be shown</h2>
+      <p className="cc-sub">Something went wrong while loading it. Your data is safe.</p>
+      <div className="cc-row"><button type="button" className="cc-btn cc-btn--primary" onClick={() => this.setState({err: null})}>Try again</button><a className="cc-btn cc-btn--secondary" href="#/overview">Go to Home</a></div></div>;
+  }
 }

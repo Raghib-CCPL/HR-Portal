@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react';
 import Shell from './components/Shell.jsx';
-import {ModalHost, Toast} from './components/ui.jsx';
+import {ModalHost, Toast, PageGuard} from './components/ui.jsx';
 import {TipHost, hideTip} from './components/charts.jsx';
 import {useData, useHash, parseHash, ui, closeModal, isDemo, setDemo, toast} from './lib/store.js';
 import Login from './pages/Login.jsx';
@@ -44,7 +44,7 @@ export default function App() {
   const signOut = () => { setSignedIn(false); history.replaceState(null, '', location.pathname); };
   return <>
     {signedIn
-      ? <Shell section={section} onSignOut={signOut}><Page key={hash + ui.nav} view={view} arg={arg} query={query} /></Shell>
+      ? <Shell section={section} onSignOut={signOut}><PageGuard key={hash + ui.nav}><Page view={view} arg={arg} query={query} /></PageGuard></Shell>
       : <Login onSignIn={signIn} />}
     <ModalHost /><TipHost /><Toast />
   </>;

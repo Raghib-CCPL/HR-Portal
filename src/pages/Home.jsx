@@ -146,7 +146,7 @@ export default function Home() {
       <div className="mf-bar">
         <ChipSelect label="Claim type" value={cf.type} onChange={type => setCf(c => ({...c, type}))} options={[['', 'All claims'], ['Pre-auth', 'Pre-auth (cashless)'], ['Reimbursement', 'Reimbursement']]} />
         <ChipSelect label="Patient" value={cf.who} onChange={who => setCf(c => ({...c, who}))} options={[['', 'Everyone'], ['emp', 'Employees'], ['fam', 'Family']]} />
-        <span className="mf-note">{fmt(cL.length)} {cL.length === 1 ? 'claim' : 'claims'}</span>
+        <span className="mf-note" role="status">{fmt(cL.length)} {cL.length === 1 ? 'claim' : 'claims'}</span>
         <ViewSwitch value={cf.view} onChange={view => setCf(c => ({...c, view}))} />
       </div>
       <Combo key={cf.view + cf.type + cf.who + cf.show.join()} label="Claims money by month" soFar={soFarOf(last)} labels={months} axis={ax} title={i => yr(months[i])} height={260}
