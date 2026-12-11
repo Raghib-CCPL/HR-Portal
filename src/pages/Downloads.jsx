@@ -31,15 +31,6 @@ export default function Downloads() {
 
   return <>
     <PageHeader title="Downloads" sub="Panel lists and forms, as PDF" />
-    <section className="dlc-hero" aria-label="About these files">
-      <span className="dlc-hero__icon" aria-hidden="true"><Icon name="download" /></span>
-      <div className="dlc-hero__text"><b>{ALL.length} files ready to download</b><span>Every file is a PDF you can print or forward to employees. Lists are updated by CrescentCare when the panel changes.</span></div>
-      <dl className="dlc-hero__facts">
-        <div><dt>Format</dt><dd>PDF</dd></div>
-        <div><dt>Total size</dt><dd>{size(ALL.reduce((s, f) => s + f[3], 0))}</dd></div>
-        <div><dt>Downloaded</dt><dd>{done.filter(f => ALL.some(a => a[0] === f)).length} of {ALL.length}</dd></div>
-      </dl>
-    </section>
     <div className="utabs" role="group" aria-label="Show">
       <button type="button" aria-pressed={!tab} onClick={() => setTab('')}>All files<em>{ALL.length}</em></button>
       {GROUPS.map(([k, l, , files]) => <button type="button" key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}<em>{files.length}</em></button>)}
