@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import Icon from '../components/Icon.jsx';
 import {Table, Tag, Field, Select} from '../components/ui.jsx';
 import * as S from '../data/seed.js';
 import * as R from '../data/requests.js';
@@ -61,30 +62,33 @@ export default function RevisionForm({claimNo}) {
 
   return (
     <form className="cc-stack form" onSubmit={submit}>
-      <p className="cc-sub">For claims rejected or cut because a benefit limit was used up. Choose the employee and tick the claims; the details come from your policy records.</p>
-      <Field label="Employee" required><Select required className="" value={emp} onChange={v => { setEmp(v); setTicked([]); setAmounts({}); setError(''); }} options={[['', 'Choose an employee'], ...emps.map(x => [x.id, label(x)])]} /></Field>
+      <Field label="Employee" required><Select required className="" value={emp} onChange={v => { setEmp(v); setTicked([]); setAmounts({}); setError(''); }} options={[['', `Choose one of ${emps.length} employees with a claim cut by a limit`], ...emps.map(x => [x.id, label(x)])]} /></Field>
       {e && <>
-        <fieldset className="cc-stack tight"><legend className="cc-eyebrow">Claims rejected or cut because the limit was used up. Tick one or more.</legend>
-          {list.map(c => { const busy = !R.brFree(c), r = busy && R.brOf(c.no); return <label key={c.no} className={`chk${busy ? ' off' : ''}`}>
+        <fieldset className="ef-sec"><legend className="ef-label">Claims cut by a limit</legend>
+          {list.map(c => { const busy = !R.brFree(c), r = busy && R.brOf(c.no); return <label key={c.no} className={`chk rv-row${busy ? ' off' : ''}`}>
             <input type="checkbox" disabled={busy} checked={ticked.includes(c.no)} onChange={x => toggle(setTicked, c.no, x.target.checked)} />
-            <span><b>{c.no}</b> · {c.patient} ({c.rel}) · {c.date} · {c.hosp} · {S.POL.find(p => p.id === c.pol).short} · not covered PKR {S.fmt(c.over)}{busy && ` · already requested (${r.id})`}</span></label>; })}
+            <span className="rv-row__main"><b>{c.patient} <span>({c.rel})</span></b><small>{c.no} · {c.date} · {c.hosp} · {S.POL.find(p => p.id === c.pol).short}</small></span>
+            <span className="rv-row__amt"><b>PKR {S.fmt(c.over)}</b><small>{busy ? 'Already in ' + r.id : 'not covered'}</small></span></label>; })}
         </fieldset>
         {items.length > 0 && <>
           <span className="cc-eyebrow">Selected claims</span>
           <ClaimsTable items={items} onAmount={(no, v) => setAmounts(a => ({...a, [no]: v}))} />
-          <span className="cc-sub">Total requested: PKR {S.fmt(items.reduce((s, i) => s + (num(i.amt) || 0), 0))}</span>
+          <span className="rv-total">Total requested <b>PKR {S.fmt(items.reduce((s, i) => s + (num(i.amt) || 0), 0))}</b></span>
           <span className="cc-eyebrow">For reference</span><BenefitsRef e={e} pols={[...new Set(items.map(i => R.claimOf(i.no).pol))]} />
         </>}
-        <fieldset className="cc-stack tight"><legend className="cc-eyebrow">Options you agree to. The insurer chooses one.</legend>
-          {Object.entries(R.OPTS).map(([k, l]) => <label key={k} className={`chk${k === 'pool' && noPool ? ' off' : ''}`}>
+        <fieldset className="ef-sec"><legend className="ef-label">Options the insurer can choose from</legend><div className="rv-opts">
+          {Object.entries(R.OPTS).map(([k, l]) => <label key={k} className={`chk rv-opt${k === 'pool' && noPool ? ' off' : ''}`}>
             <input type="checkbox" disabled={k === 'pool' && noPool} checked={chosen.includes(k)} onChange={x => toggle(setOpts, k, x.target.checked)} />
-            <span><b>{l}</b><br /><span className="cc-sub">{SUBS[k]}</span></span></label>)}
-        </fieldset>
+            <span><b>{l}</b><small>{SUBS[k]}</small></span></label>)}
+        </div></fieldset>
         <Field label="Note to the insurer"><textarea value={text} onChange={x => setText(x.target.value)} placeholder="What the employee asked for and why you support it" /></Field>
       </>}
       {error && <span className="err" role="alert">{error}</span>}
-      <div className="cc-row"><button className="cc-btn cc-btn--primary" type="submit">Forward to the insurer</button><button className="cc-btn cc-btn--secondary" type="button" onClick={closeModal}>Cancel</button></div>
-      <span className="cc-sub">One click records the request here and emails it to {R.INS_EMAIL}, with a copy to {R.HR_EMAIL}. The insurer then decides each claim.</span>
+      <div className="form-foot">
+        <span className="form-foot__note" title={`${R.INS_EMAIL}, copy to ${R.HR_EMAIL}`}><Icon name="mail" />Emailed to the insurer, copy to HR</span>
+        <button className="cc-btn cc-btn--secondary" type="button" onClick={closeModal}>Cancel</button>
+        <button className="cc-btn cc-btn--primary" type="submit">Forward to the insurer<Icon name="arrowRight" /></button>
+      </div>
     </form>
   );
 }

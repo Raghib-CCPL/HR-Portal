@@ -291,7 +291,7 @@ function Dialog({title, body, wide}) {
     <dialog ref={ref} className={`modal${wide ? ' modal--wide' : ''}`} aria-labelledby="mTitle"
       onCancel={e => { e.preventDefault(); dismiss(); }} onClick={e => { if (e.target === ref.current) dismiss(); }}>
       <div className="modal__in" onInput={e => { if (e.target.type !== 'search') typed.current = true; }}>
-        <div className="cc-card__head"><h2 className="cc-card-title" id="mTitle">{title}</h2><button type="button" className="cc-btn cc-btn--ghost cc-btn--sm" onClick={dismiss}>Close</button></div>
+        <div className="cc-card__head"><h2 className="cc-card-title" id="mTitle">{title}</h2><button type="button" className="cc-btn cc-btn--icon modal__x" onClick={dismiss} aria-label="Close"><Icon name="cross" /></button></div>
         {body}
       </div>
     </dialog>

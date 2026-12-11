@@ -11,6 +11,7 @@ const CHOICES = {
   del: ['Who is leaving the policy?', [['emp', 'userMinus', 'Delete employee', 'The employee and all their dependents leave together'], ['dep', 'users', 'Delete dependent', 'Remove a spouse, child or parent; the employee stays covered']]],
   mod: ['Whose details need updating?', [['emp', 'userPlus', 'Edit employee', "Update the employee's own details"], ['dep', 'users', 'Edit dependent', "Update a spouse, child or parent's details"]]],
 };
+const TYPES = [['add', 'userPlus', 'Add member'], ['del', 'userMinus', 'Remove member'], ['mod', 'file', 'Edit details'], ['plan', 'swap', 'Change plan'], ['pool', 'money', 'Corporate pool']];
 const empLine = e => `Employee ${e.id} · ${e.desig} · Plan ${e.plan} · ${e.members.length} covered`;
 const opt = (list, first = 'Select…') => [['', first], ...list];
 
@@ -25,10 +26,10 @@ function EmployeePicker({emp, onPick}) {
     else if (ev.key === 'Escape' && q) { ev.preventDefault(); setQ(''); }
   };
   return <div className="cc-stack tight">
-    <label className="cc-search ep-search"><Icon name="search" /><input type="search" value={q} onChange={ev => { setQ(ev.target.value); setAt(0); }} onKeyDown={key} autoComplete="off" placeholder="Search by name or employee ID" role="combobox" aria-expanded={!!s} aria-controls="epList" aria-label="Search employees" /></label>
+    <label className="cc-search ep-search"><Icon name="search" /><input type="search" value={q} onChange={ev => { setQ(ev.target.value); setAt(0); }} onKeyDown={key} autoComplete="off" placeholder={`Search ${S.EMP.length} employees by name or ID`} role="combobox" aria-expanded={!!s} aria-controls="epList" aria-label="Search employees" /></label>
     {s ? <div id="epList" className="ep-list" role="listbox">{hits.length ? hits.map((x, i) => <div key={x.id} className="ep-opt" role="option" aria-selected={i === at} onMouseDown={ev => { ev.preventDefault(); onPick(x.id); }}><Person name={x.name} sub={empLine(x)} /></div>)
       : <div className="ep-none">No employee matches "{q.trim()}".</div>}</div>
-      : <span className="cc-sub">{S.EMP.length} employees on the policy. Type a name or employee ID, for example {S.EMP[0].name.split(' ')[0]} or {S.EMP[0].id}.</span>}
+      : null}
   </div>;
 }
 
@@ -171,7 +172,7 @@ export default function EndorsementForm({type: type0 = 'add', emp: emp0 = '', mo
         <Field label="New plan" required><Select className="" required value={s.toPlan} onChange={toPlan => patch({toPlan})} options={opt(['A', 'B', 'C'].filter(p => p !== e.plan).map(p => [p, 'Plan ' + p]))} /></Field>
         <Field label="Effective date" required><input type="date" required value={s.eff} onChange={ev => patch({eff: ev.target.value})} /></Field>
       </div>
-      <span className="cc-sub">{e.name}{deps ? ` and the ${deps} family ${deps === 1 ? 'member' : 'members'}` : ''} on Plan {e.plan} move{deps ? '' : 's'} to {s.toPlan ? 'Plan ' + s.toPlan : 'the new plan'} together, because dependents always share the employee's plan. The new plan's premium is charged pro rata from the effective date. Premium is shown + when charged and − when refunded.</span>
+      <span className="cc-sub">{e.name}{deps ? ` and ${deps} family ${deps === 1 ? 'member' : 'members'}` : ''} move{deps ? '' : 's'} to {s.toPlan ? 'Plan ' + s.toPlan : 'the new plan'} together. Premium is charged pro rata from the effective date.</span>
     </>;
   } else if (ready && s.type === 'mod') {
     const deps = e.members.filter(x => x.rel !== 'Self');
@@ -194,20 +195,29 @@ export default function EndorsementForm({type: type0 = 'add', emp: emp0 = '', mo
 
   return (
     <form className="cc-stack form" onSubmit={submit}>
-      <div className="fgrid2">
-        <Field label="Request type"><Select className="" value={s.type} onChange={changeType} options={Object.entries(R.EN_TYPES)} /></Field>
-        <div className="field"><span className="cc-label">How to send it</span><Seg label="How to send it" value={s.mode} onChange={mode => patch({mode})} options={[['online', 'Fill in online'], ['form', 'Upload completed form']]} /></div>
+      <div className="ef-sec">
+        <div className="ef-head"><span className="ef-label" id="efType">Request type</span><Seg label="How to send it" value={s.mode} onChange={mode => patch({mode})} options={[['online', 'Fill in online'], ['form', 'Upload a form']]} /></div>
+        <div className="type-grid" role="radiogroup" aria-labelledby="efType" onKeyDown={ev => {
+          const d = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[ev.key]; if (!d) return; ev.preventDefault();
+          const i = (TYPES.findIndex(t => t[0] === s.type) + d + TYPES.length) % TYPES.length; changeType(TYPES[i][0]); ev.currentTarget.children[i].focus(); }}>
+          {TYPES.map(([v, icon, l]) => <button type="button" key={v} className="type-card" role="radio" aria-checked={s.type === v} tabIndex={s.type === v ? 0 : -1} title={R.EN_TYPES[v]} onClick={() => s.type !== v && changeType(v)}>
+            <span className="type-card__ic" aria-hidden="true"><Icon name={icon} /></span><span>{l}</span></button>)}
+        </div>
       </div>
-      {choice && <div className="field"><span className="cc-eyebrow">{choice[0]}</span><div className="who-grid" role="radiogroup" aria-label={choice[0]}>
+      {choice && <div className="ef-sec"><span className="ef-label">{choice[0]}</span><div className="who-grid" role="radiogroup" aria-label={choice[0]}>
         {choice[1].map(([v, icon, t, sub]) => <button type="button" key={v} className="who-card" role="radio" aria-checked={s.who === v} onClick={() => pickWho(v)}>
-          <span className="dlicon" aria-hidden="true"><Icon name={icon} /></span><span className="cc-item__text"><span className="cc-item__title">{t}</span><span className="cc-sub">{sub}</span></span></button>)}
+          <span className="dlicon" aria-hidden="true"><Icon name={icon} /></span><span className="cc-item__text"><span className="cc-item__title">{t}</span><span className="cc-sub">{sub}</span></span>
+          <span className="who-card__tick" aria-hidden="true"><Icon name="check" /></span></button>)}
       </div></div>}
-      {needsEmp && <div className="field"><span className="cc-eyebrow">Employee</span><EmployeePicker emp={s.emp} onPick={pickEmp} /></div>}
+      {needsEmp && <div className="ef-sec"><span className="ef-label">Employee</span><EmployeePicker emp={s.emp} onPick={pickEmp} /></div>}
       {body}
       {showEff && <div className="fgrid2"><Field label="Effective date" required><input type="date" required value={s.eff} onChange={ev => patch({eff: ev.target.value})} /></Field></div>}
       {error && <span className="err" role="alert">{error}</span>}
-      <div className="cc-row"><button className="cc-btn cc-btn--primary" type="submit">Send request</button><button className="cc-btn cc-btn--secondary" type="button" onClick={closeModal}>Cancel</button></div>
-      <span className="cc-sub">{form ? 'The form goes to CrescentCare and the insurer with your request. They may ask you for more information here.' : 'Greyed-out details come from your policy records. Fill in the rest; nothing needs to be attached. They may ask you for more information here.'}</span>
+      <div className="form-foot">
+        <span className="form-foot__note"><Icon name="mail" />Goes to CrescentCare and the insurer</span>
+        <button className="cc-btn cc-btn--secondary" type="button" onClick={closeModal}>Cancel</button>
+        <button className="cc-btn cc-btn--primary" type="submit">Send request<Icon name="arrowRight" /></button>
+      </div>
     </form>
   );
 }
