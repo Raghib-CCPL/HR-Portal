@@ -1,0 +1,31 @@
+/* Tailwind CSS 4. No preflight: the portal's own base styles (tokens.css, components.css) stay in charge,
+   so the look does not change. Utilities sit in a cascade layer, so the hand-written page styles still win where both apply. */
+@layer theme, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+/* the design tokens as Tailwind names: bg-surface, text-ink, text-mute, border-line, rounded-card, shadow-card, font-sans ... */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-mute: var(--mute);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-success: var(--success);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --color-teal: var(--teal);
+  --color-track: var(--track);
+  --color-st-paid: var(--st-paid);
+  --color-st-appr: var(--st-appr);
+  --color-st-proc: var(--st-proc);
+  --color-st-docs: var(--st-docs);
+  --color-st-rej: var(--st-rej);
+  --radius-card: var(--radius-card);
+  --shadow-card: var(--shadow-card);
+  --shadow-menu: var(--shadow-menu);
+  --font-sans: var(--font-sans);
+}

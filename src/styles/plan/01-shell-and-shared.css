@@ -1,0 +1,39 @@
+/* ---------- top bar: the page title sits beside the search ---------- */
+.cc-header { gap: 10px 12px; padding-top: 16px; padding-bottom: 14px; border-bottom-color: transparent; }
+.cc-header__title { flex: 1 1 auto; min-width: 0; }
+.cc-header__title:empty { display: none; }
+.cc-header__title .page-head__text p { margin: 2px 0 0; }
+.cc-header .cc-page-title { font-size: clamp(24px, 2.2vw, 30px); }
+.page-head--bar { flex-direction: row; justify-content: flex-end; }
+.page-head--bar .page-head__actions { width: 100%; }
+@media (max-width: 760px) {
+  .cc-header__title { order: 2; flex-basis: 100%; }
+}
+
+/* ---------- neutral pieces ---------- */
+
+.cc-tag--info { background: var(--slate-soft); color: var(--slate-ink); }
+.cc-tag:is(.cc-tag--ok, .cc-tag--warn, .cc-tag--err, .cc-tag--info, .cc-tag--teal)::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.cc-banner { background: var(--slate-soft); color: var(--body); }
+.cc-item.on { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
+.cc-item.on :is(.person__name, .cc-sub) { color: inherit; }
+.cc-avatar { background: var(--neutral-icon); color: var(--ink); }
+/* claim and request numbers in tables: dark text with a dotted line under it, not blue */
+.cc-table td a { color: var(--ink); font-weight: 500; text-decoration: underline dotted var(--grey); text-underline-offset: 4px; }
+.cc-table td a:hover { text-decoration-color: var(--ink); }
+/* ranked bars and plain bars: teal, not blue */
+.cc-bar > span, .cc-bar > a { background: var(--series-b); }
+.cc-rows .cc-bar > span { background: var(--c, var(--series-b)); }
+
+/* ---------- small shared pieces ---------- */
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: var(--radius-pill); font-size: 12px; line-height: 18px; font-weight: 600; white-space: nowrap; background: var(--slate-soft); color: var(--slate-ink); text-decoration: none; }
+a.chip:hover { text-decoration: underline; }
+.chip--ok { background: var(--success-soft); color: var(--success-ink); }
+.chip--warn { background: var(--warn-soft); color: var(--warn-ink); }
+.chip--err { background: var(--danger-soft); color: var(--danger-ink); }
+.chip--teal { background: var(--teal-soft); color: var(--teal-ink); }
+.arrow-btn { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2); color: var(--mute); }
+.arrow-btn:hover { color: var(--ink); border-color: var(--grey); text-decoration: none; }
+.arrow-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.key-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.big-num { font: 600 30px/1.1 var(--font-sans); letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }

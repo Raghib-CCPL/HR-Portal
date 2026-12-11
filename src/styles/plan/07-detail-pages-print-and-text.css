@@ -1,0 +1,154 @@
+/* Reports (2026-12-11): key figures and analytics moved off Home; Home links to it */
+.sec-head--first { margin-top: 4px; }
+.to-reports { display: flex; align-items: center; gap: 14px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-card); color: var(--ink); text-decoration: none; transition: border-color .2s ease; }
+.to-reports:hover { border-color: var(--accent); text-decoration: none; }
+.to-reports > span:nth-child(2) { flex: 1; display: grid; gap: 2px; }
+.to-reports b { font-size: 15px; }
+.to-reports small { font-size: 13px; color: var(--mute); }
+.to-reports__ic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 10%, var(--surface)); color: var(--accent); }
+.to-reports__ic svg, .to-reports .cc-chev { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+/* the month or year still running: faded bar, dashed line end, "so far" under its label (2026-12-11) */
+.chart g.is-sofar .col { opacity: .4; }
+.chart .sofar-l { font-style: italic; }
+
+/* tables that wrap their text so nothing hides past the card's right edge (2026-12-11) */
+.cc-table--fit th { white-space: normal; padding: 11px 10px; }
+.cc-table--fit td { white-space: normal; padding: 12px 10px; overflow-wrap: anywhere; }
+.cc-table--fit td.num, .cc-table--fit td.m, .cc-table--fit td:has(.cc-tag) { white-space: nowrap; overflow-wrap: normal; }
+.cc-table--fit td .amount { width: 100%; min-width: 0; max-width: 92px; }
+.cc-table--fit td:has(.amount) { width: 88px; }
+.cc-split + .cc-card { margin-top: var(--space-6, 24px); }
+
+/* detail pages: breadcrumb above the title in the top bar, status beside the title (2026-12-11) */
+.cc-header__title .cc-crumbs { margin-bottom: 3px; font-size: 13px; }
+.head-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.head-title .cc-page-title { margin: 0; }
+.page-head--bar:has(.profile) { justify-content: space-between; align-items: center; flex-direction: row; flex-wrap: wrap; gap: 16px; }
+.profile .cc-avatar--lg { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--accent); font-weight: 600; box-shadow: 0 0 0 4px var(--surface), 0 0 0 5px var(--line); }
+.hl-ic { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); color: var(--accent); }
+.hl-ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.page-head--bar:has(.profile) > .profile { flex: 1 1 0; min-width: 280px; }
+/* claim page: the summary card is as tall as its content; undecided amounts say so in words */
+.cd-sum { align-self: start; }
+.cd-facts { grid-template-columns: max-content 1fr max-content 1fr; column-gap: 24px; }
+.cc-stat--wait { font-size: 15px; font-weight: 500; color: var(--mute); line-height: 34px; }
+@media (max-width: 760px) { .cd-facts { grid-template-columns: max-content 1fr; } }
+
+/* endorsement: a three-step tracker at the top of the Status card */
+.en-steps { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); }
+.en-step { position: relative; display: grid; justify-items: center; text-align: center; gap: 2px; }
+.en-step + .en-step::before { content: ""; position: absolute; top: 14px; right: 50%; width: 100%; height: 2px; background: var(--line); z-index: 0; }
+.en-step--done + .en-step::before, .en-step--done + .en-step--done::before { background: var(--success); }
+.en-step__dot { position: relative; z-index: 1; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 2px dashed var(--line); color: #fff; font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+.en-step__dot svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.en-step--done .en-step__dot { background: var(--success); border: 0; }
+.en-step--now .en-step__dot { border: 2px solid var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent); }
+.en-step--now .en-step__dot::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.en-step--warn .en-step__dot { background: var(--warn); border: 0; }
+.en-step--stop .en-step__dot { background: var(--danger); border: 0; }
+.en-step b { font-size: 14px; color: var(--ink); }
+.en-step small { font-size: 13px; color: var(--mute); }
+.en-step--todo b { color: var(--mute); font-weight: 500; }
+.page-head--bar:has(.profile) > .page-head__actions { width: auto; flex: none; margin-left: auto; }
+
+/* Requests: one-line descriptions, full text on hover */
+.hl-main--one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Claims status cards: a dot, the number and a thin bar instead of a ring that is hard to read at 2% */
+.st-rcard { grid-template-columns: minmax(0, 1fr); grid-template-areas: "l" "b" "m" "s"; }
+.st-rcard .st-meter { grid-area: m; }
+.st-rcard .rcard__l { display: inline-flex; align-items: center; gap: 6px; }
+.st-meter { display: block; height: 6px; border-radius: 99px; background: var(--track); overflow: hidden; margin: 6px 0 2px; }
+.st-meter i { display: block; height: 100%; min-width: 4px; border-radius: inherit; background: var(--c); transition: width .5s ease; }
+/* numbered pages */
+.pg { display: flex; align-items: center; gap: 4px; }
+.pg__b { min-width: 34px; height: 34px; padding: 0 8px; border-radius: 10px; border: 1px solid transparent; background: none; color: var(--body); font: 500 14px var(--font-sans); cursor: pointer; display: grid; place-items: center; }
+.pg__b:hover:not(:disabled) { background: var(--surface-2); }
+.pg__b[aria-current="page"] { background: var(--accent); color: #fff; font-weight: 600; }
+.pg__arrow { border-color: var(--line); }
+.pg__arrow:first-child svg { transform: rotate(180deg); }
+.pg__arrow svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pg__b:disabled { opacity: .4; cursor: default; }
+.pg__gap { color: var(--mute); padding: 0 4px; }
+
+/* Wellbeing: the two top columns end level; the red card uses its full width */
+.wb-top { align-items: stretch; }
+.wb-col > .wb-dx { flex: 1 1 auto; }
+.wb-alert h2, .wb-alert > p { max-width: none; }
+@media (min-width: 1100px) { .wb-alert ol { max-width: none; display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; } }
+
+@media (min-width: 761px) and (max-width: 1280px) {
+  .r8-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .r8-cards .rcard { flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 14px; }
+  .r8-cards .ring8 { width: 40px; height: 40px; }
+  .r8-cards .ring8 text { font-size: 21px; }
+  .r8-cards .rcard__t { width: 100%; }
+  .qa3 { flex-wrap: nowrap; gap: 8px; }
+  .qa3__main { flex: none; padding-right: 16px; }
+  .qa3__bar { min-width: 0; }
+  .qa3__b { padding: 0 10px; }
+  .qa3__b .qa3__ic { display: none; }
+}
+@media (max-width: 1280px) { .gauge-wrap svg { max-width: 230px; } .gauge-wrap__mid b { font-size: 36px; } }
+@media (max-width: 760px) {
+  .r8-bar > .fchip-box { flex: 0 1 auto; }
+  .r8-bar > .fchip-box .fchip { width: auto; }
+  .r8-bar .dlm { margin-left: auto; }
+  .r8-bar .dlm__label, .r8-bar .dlm__chev { display: none; }
+  .r8-bar .dlm__btn { width: 42px; height: 42px; padding: 0; justify-content: center; border-radius: 50%; }
+  .gauge-wrap svg { max-width: 200px; }
+  .gauge-wrap__mid b { font-size: 32px; }
+  .gauge-ends { max-width: 200px; margin-inline: auto; }
+}
+@media (max-width: 760px) {
+  .r8-bar > * { order: 2; }
+  .r8-bar > :first-child { order: 0; }
+  .r8-bar > .dlm { order: 1; }
+  .r8-bar > .cc-spacer { display: none; }
+}
+
+/* nothing people need to read is smaller than 13px (2026-12-11) */
+.cc-sub, .cc-label, .cc-eyebrow, .cc-crumbs, .cc-legend, .cc-table th, .err, .tip, .field.is-changed::after, .rcard__l, .rcard small, .hl-row small, .attn-t small, .lc-row .lc-amt small, .mf-note, .gauge-ends, .cols__l, .kcard__top .cc-label, .kcard__foot, .pool-strip__t small, .pool-strip__l, .form-foot__note, .rv-row small, .rv-opt small, .dlf-file__t small, .dlf-file__d, .dlf-who small, .dlf-latest small, .dlm__t small, .login-points li > span:last-child, .login-foot, .cc-userchip span span, .org span span, .cc-sidenav .cc-brand div span { font-size: 13px; }
+/* the one-line helper sentences under charts read as a small note chip */
+.an-note { display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; max-width: 100%; padding: 6px 10px; border-radius: 10px; background: var(--surface-2); color: var(--body); font-size: 13px; line-height: 18px; }
+.an-note::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+/* card heads keep a small action button on the title's line */
+.cc-card__head:has(> .arrow-btn) { flex-wrap: nowrap; }
+.cc-card__head:has(> .arrow-btn) > div { min-width: 0; }
+
+/* a page that failed to draw, and empty lists: a calm box with a way forward */
+.state-box { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 56px 24px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
+.state-box > svg { width: 40px; height: 40px; padding: 10px; border-radius: 50%; background: var(--warn-soft); color: var(--warn-ink); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; box-sizing: content-box; }
+.state-box h2 { margin: 0; font: 600 17px/24px var(--font-sans); color: var(--ink); }
+.state-box p { margin: 0; }
+td.empty, .cc-empty { color: var(--mute); text-align: center; padding: 28px 16px; font-size: 14px; }
+
+@media print {
+  @page { margin: 14mm; }
+  html, body { background: #fff !important; }
+  .cc-sidenav, .cc-header > :not(.cc-header__title), .toast, .qa3, .r8-bar, .page-head--bar .page-head__actions, .dlm, .pg, .arrow-btn, .table-tools, dialog { display: none !important; }
+  .cc-shell, .cc-shell__main { margin: 0 !important; padding: 0 !important; display: block !important; }
+  .skip-link, .cc-card__head .cc-btn, .hl-go { display: none !important; }
+  .cc-header { background: #fff !important; box-shadow: none !important; position: static !important; }
+  .cc-card, .rcard { box-shadow: none !important; border: 1px solid #d8dde5 !important; break-inside: avoid; }
+  a { color: inherit; text-decoration: none; }
+  html.print-note .cc-shell :is(.cc-header, .page-head, .wb-top, .cc-grid2) { display: none !important; }
+  html.print-note .wb-alert .cc-row { display: none !important; }
+}
+
+/* while a page loads: grey placeholders in the shape of figure cards and a list */
+.page-loading { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.page-loading > * { display: block; height: 88px; border-radius: var(--radius-card); background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface) 50%, var(--surface-2) 75%) 0 0 / 200% 100%; animation: skel 1.2s linear infinite; }
+.page-loading > i { grid-column: 1 / -1; height: 320px; }
+@keyframes skel { to { background-position: -200% 0; } }
+@media (max-width: 760px) { .page-loading { grid-template-columns: 1fr 1fr; } }
+@media (prefers-reduced-motion: reduce) { .page-loading > * { animation: none; } }
+
+/* Recharts: the tooltip card sits in the chart, not fixed to the page; the running period's bar is faded */
+.chart--rc { position: relative; width: 100%; min-width: 0; }
+.chart--rc .recharts-wrapper { overflow: visible; }
+.chart--rc svg { overflow: visible; }
+.tip--chart { position: static; }
+.chart--rc .col--sofar { opacity: .4; }
+.chart--rc .recharts-surface:focus { outline: none; }
+.chart--rc .recharts-surface:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
