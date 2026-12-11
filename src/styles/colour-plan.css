@@ -908,3 +908,16 @@ svg.dlm__kind .fi-text { fill: #fff; font: 800 8.2px/1 var(--font-sans); letter-
   .r8-bar > .dlm { order: 1; }
   .r8-bar > .cc-spacer { display: none; }
 }
+
+/* nothing people need to read is smaller than 13px (2026-12-11) */
+.cc-sub, .cc-label, .cc-eyebrow, .cc-crumbs, .cc-legend, .cc-table th, .err, .tip, .field.is-changed::after,
+.rcard__l, .rcard small, .hl-row small, .attn-t small, .lc-row .lc-amt small, .mf-note, .gauge-ends, .cols__l,
+.kcard__top .cc-label, .kcard__foot, .pool-strip__t small, .pool-strip__l, .form-foot__note, .rv-row small, .rv-opt small,
+.dlf-file__t small, .dlf-file__d, .dlf-who small, .dlf-latest small, .dlm__t small, .login-points li > span:last-child, .login-foot,
+.cc-userchip span span, .org span span, .cc-sidenav .cc-brand div span { font-size: 13px; }
+/* the one-line helper sentences under charts read as a small note chip */
+.an-note { display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; max-width: 100%; padding: 6px 10px; border-radius: 10px; background: var(--surface-2); color: var(--body); font-size: 13px; line-height: 18px; }
+.an-note::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+/* card heads keep a small action button on the title's line */
+.cc-card__head:has(> .arrow-btn) { flex-wrap: nowrap; }
+.cc-card__head:has(> .arrow-btn) > div { min-width: 0; }
