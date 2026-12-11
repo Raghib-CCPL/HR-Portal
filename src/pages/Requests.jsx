@@ -34,16 +34,16 @@ export default function Requests({query}) {
       {label: 'Premium effect (PKR)', value: R.signed(effect), note: 'Open endorsements, estimated', icon: 'money'},
       {label: 'Claim revisions with insurer', value: R.BRQ.filter(r => r.st === 'Sent to insurer').length, note: 'Waiting for a decision', icon: 'claim'},
     ]} />
-    <div className="cc-filters" role="group" aria-label="Requests filters">
-      <div className="cc-filters__main">
-        <Seg label="Section" value={f.sec} onChange={sec => { if (sec !== f.sec) set({...INIT, sec}); }} options={[['endorse', 'Endorsements'], ['benefit', 'Claim revisions']]} />
-        <Select aria-label="Status" value={f.st} onChange={st => set({st})} options={[['', 'All statuses'], ...Object.keys(ends ? R.EN_ST : R.BR_ST)]} />
-        {ends && <Select aria-label="Request type" value={f.type} onChange={type => set({type})} options={[['', 'All request types'], ...Object.entries(R.EN_TYPES)]} />}
-      </div>
-    </div>
     {!ends && <Note>For claims rejected or cut because a benefit limit was used up. When the employee asks you, forward the claims to the insurer with the options you agree to: another benefit within the policy, the corporate pool or ex-gratia. One click records it here and emails it to the insurer, who decides each claim.</Note>}
     <QueryLine q={f.q} onClear={() => set({q: ''})} />
     <Card flush>
+      <div className="cc-filters card-toolbar" role="group" aria-label="Requests filters">
+        <div className="cc-filters__main">
+          <Seg label="Section" value={f.sec} onChange={sec => { if (sec !== f.sec) set({...INIT, sec}); }} options={[['endorse', 'Endorsements'], ['benefit', 'Claim revisions']]} />
+          <Select aria-label="Status" value={f.st} onChange={st => set({st})} options={[['', 'All statuses'], ...Object.keys(ends ? R.EN_ST : R.BR_ST)]} />
+          {ends && <Select aria-label="Request type" value={f.type} onChange={type => set({type})} options={[['', 'All request types'], ...Object.entries(R.EN_TYPES)]} />}
+        </div>
+      </div>
       {ends ? <Table heads={['Employee or policy', 'Status', 'Request', 'Sent', 'Type', 'What changes', 'Effective from', '#Premium effect (PKR)']} empty="No endorsements match these filters.">
         {list.map(r => <Row key={r.id} href={'#/endorsement/' + r.id}>
           <td className="strong">{r.emp ? <Person name={R.empOf(r.emp).name} sub={'ID ' + r.emp} /> : R.enWho(r)}</td><td><Tag st={r.st} map={R.EN_ST} /></td><td><a href={'#/endorsement/' + r.id}>{r.id}</a></td>
