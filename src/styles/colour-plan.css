@@ -517,4 +517,5 @@ dialog.modal[open]::backdrop { animation: scrim-in .22s ease both; }
 .mf-view { margin-left: auto; display: inline-flex; padding: 3px; border-radius: var(--radius-pill); background: var(--surface-2); border: 1px solid var(--line); }
 .mf-view button { height: 28px; padding: 0 14px; border: 0; border-radius: var(--radius-pill); background: none; color: var(--mute); font: 600 12.5px/1 var(--font-sans); cursor: pointer; transition: background-color .15s ease, color .15s ease; }
 .mf-view button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(18, 26, 38, .12); }
-@media (prefers-reduced-motion: reduce) { .lgt, .mf-view button { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .lgt, .mf-view button { transition: none; } }/* the bell and profile always sit at the top right, even on pages with no title in the header (2026-12-11) */
+.cc-header__title + .cc-btn { margin-left: auto; }
