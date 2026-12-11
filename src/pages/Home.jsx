@@ -8,7 +8,7 @@ import * as S from '../data/seed.js';
 import * as R from '../data/requests.js';
 import {wbAttn} from '../data/wellbeing.js';
 import {useFilters, openModal, go} from '../lib/store.js';
-import {CLAIMS, EMP, DET, MONTHS, fmt, sh, ax, sum, yr, pct, periodLabel, dashData, lower} from './dash/data.js';
+import {CLAIMS, EMP, DET, MONTHS, fmt, sh, ax, sum, yr, pct, periodLabel, dashData, lower, soFarOf} from './dash/data.js';
 import {DashFilters, Ring, ViewSwitch, Arrow} from './dash/parts.jsx';
 
 /* the greeting and the live date in Karachi; it sits in the top bar beside the search */
@@ -69,7 +69,7 @@ function LatestClaims({L}) {
 
 export default function Home() {
   const [f, set] = useFilters('home', {pol: '', plan: '', period: 'ytd', from: 0, to: MONTHS.length - 1});
-  const {pols, inPeriod, L, months, byM, isDec, dec, lives} = dashData(f);
+  const {last, pols, inPeriod, L, months, byM, isDec, dec, lives} = dashData(f);
   const dClaims = q => { const s = [q, f.pol && 'pol=' + f.pol].filter(Boolean).join('&'); return '#/claims' + (s ? '?' + s : ''); };
   const paid = L.filter(c => c.st === 'Paid');
   const apprAmt = sum(dec, 'appr'), docsL = L.filter(c => c.st === 'Documents pending').sort((a, b) => a.m - b.m || a.day - b.day);
@@ -149,7 +149,7 @@ export default function Home() {
         <span className="mf-note">{fmt(cL.length)} {cL.length === 1 ? 'claim' : 'claims'}</span>
         <ViewSwitch value={cf.view} onChange={view => setCf(c => ({...c, view}))} />
       </div>
-      <Combo key={cf.view + cf.type + cf.who + cf.show.join()} label="Claims money by month" labels={months} axis={ax} title={i => yr(months[i])} height={260}
+      <Combo key={cf.view + cf.type + cf.who + cf.show.join()} label="Claims money by month" soFar={soFarOf(last)} labels={months} axis={ax} title={i => yr(months[i])} height={260}
         lines={cf.view === 'line' ? shown : []} bars={cf.view === 'bar' ? shown : []} group
         rows={i => [...SERIES.map(([, name, color, get]) => [color, name, 'PKR ' + fmt(get(cBy[i]))]), ['', 'Claims', fmt(cBy[i].length)]]} />
     </Card>

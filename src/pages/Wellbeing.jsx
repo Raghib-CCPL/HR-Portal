@@ -85,7 +85,7 @@ export default function Wellbeing() {
             <div><a href={`#/claims?dx=${s.k}&who=${w}`}>{n}</a><span>{v.toFixed(1)}</span></div>
             <div className="cc-bar"><span style={{width: v / Math.max(sg.er, sg.fr, .1) * 100 + '%', background: sg.fires ? c : 'var(--series-b)'}} /></div></div>)}</div>}
         <span className="cc-label">When claims happen: number of claims by month. Time a programme just before the busy months.</span>
-        <Combo int label={'Claims by month, ' + name} labels={S.MONTHS} axis={S.ax} height={150} bars={[{color: 'var(--series-b)', values: s.m}]} title={i => S.MONTHS[i] + ' 2026'} rows={i => [['var(--series-b)', 'Claims', s.m[i]]]} />
+        <Combo int soFar="so far" label={'Claims by month, ' + name} labels={S.MONTHS} axis={S.ax} height={150} bars={[{color: 'var(--series-b)', values: s.m}]} title={i => S.MONTHS[i] + ' 2026'} rows={i => [['var(--series-b)', 'Claims', s.m[i]]]} />
         <span className="cc-label">Who is affected: age of the patient, number of claims</span>
         <HBars format={v => v + (v === 1 ? ' claim' : ' claims')} items={ageRows} />
       </Card>

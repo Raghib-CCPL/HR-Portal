@@ -807,3 +807,7 @@ svg.dlm__kind .fi-text { fill: #fff; font: 800 8.2px/1 var(--font-sans); letter-
 .to-reports small { font-size: 13px; color: var(--mute); }
 .to-reports__ic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 10%, var(--surface)); color: var(--accent); }
 .to-reports__ic svg, .to-reports .cc-chev { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+/* the month or year still running: faded bar, dashed line end, "so far" under its label (2026-12-11) */
+.chart g.is-sofar .col { opacity: .4; }
+.chart .sofar-l { font-style: italic; }

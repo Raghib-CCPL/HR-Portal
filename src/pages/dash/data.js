@@ -33,4 +33,6 @@ export function exportCsv(f) {
   csv(`Dashboard-${pol}-${f.plan ? 'Plan-' + f.plan : 'All-plans'}-${periodLabel(f)}`.replace(/[ ,]+/g, '-'),
     [['Month', 'Claims intimated', 'Pre-auth', 'Reimbursement', 'Claims paid', 'Billed (PKR)', 'Approved (PKR)', 'Paid (PKR)'], ...months.map((m, i) => row(yr(m), byM[i])), row('Total', L)]);
 }
+/* the last month of a range is still running when it is the current month */
+export const soFarOf = last => last === S.MLAST ? 'so far' : '';
 export const lower = t => t[0].toLowerCase() + t.slice(1);

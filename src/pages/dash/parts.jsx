@@ -52,11 +52,11 @@ export function AnShell({eyebrow, title, chip, seg, note, children}) {
     {note && <span className="an-note">{note}</span>}
   </Card>;
 }
-export function AnCard({eyebrow, title, chip, seg, labels, values, int, axis, tt, unit, what, note}) {
+export function AnCard({eyebrow, title, chip, seg, labels, values, int, axis, tt, unit, what, note, soFar}) {
   const top = values.lastIndexOf(Math.max(...values));
   return <Card className="an-card" eyebrow={eyebrow} title={title} actions={chip}>
     {seg}
-    <Combo key={values.join()} int={int} height={170} label={eyebrow} labels={labels} axis={axis} title={tt || (i => labels[i])}
+    <Combo key={values.join()} soFar={soFar} int={int} height={170} label={eyebrow} labels={labels} axis={axis} title={tt || (i => labels[i])}
       bars={[{color: 'var(--series-b)', values: values.map((v, i) => i === top ? v : 0)}, {color: 'var(--bar-dim)', values: values.map((v, i) => i === top ? 0 : v)}]}
       rows={i => [[i === top ? 'var(--series-b)' : 'var(--bar-dim)', what, unit(values[i])]]} />
     {note && <span className="an-note">{note}</span>}

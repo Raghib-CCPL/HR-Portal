@@ -5,7 +5,7 @@ import {Combo, Spark, HBars, Legend} from '../components/charts.jsx';
 import * as S from '../data/seed.js';
 import * as R from '../data/requests.js';
 import {useFilters, go} from '../lib/store.js';
-import {POL, CLAIMS, MONTHS, HIST, PYEARS, CARE, HOSP, PROC, fmt, sh, ax, sum, yr, joinM, pct, empOf, polLives, periodLabel, dashData, lower} from './dash/data.js';
+import {POL, CLAIMS, MONTHS, HIST, PYEARS, CARE, HOSP, PROC, fmt, sh, ax, sum, yr, joinM, pct, empOf, polLives, periodLabel, dashData, lower, soFarOf} from './dash/data.js';
 import {DashFilters, AnSeg, AnShell, AnCard, Arrow} from './dash/parts.jsx';
 
 export default function Reports() {
@@ -80,7 +80,7 @@ export default function Reports() {
     <div className="kgrid">{kfig.map(k => <Card key={k.l} className="kcard">
       <div className="kcard__top"><span className="cc-label">{k.l}</span><Arrow href={k.href} label={'See ' + k.l.toLowerCase()} /></div>
       <div className="kcard__v"><span className="big-num">{k.v}</span>{k.chip[2] ? <a className="chip" href={k.chip[2]}>{k.chip[1]}</a> : <span className={`chip${k.chip[0] ? ' chip--' + k.chip[0] : ''}`}>{k.chip[1]}</span>}</div>
-      <Spark bare color={k.c} items={spark(k.vals, k.c, k.l, k.show)} />
+      <Spark bare soFar={soFarOf(last)} color={k.c} items={spark(k.vals, k.c, k.l, k.show)} />
       <div className="kcard__foot"><span><i className="key-dot" style={{background: k.c}} />{k.g}</span><span aria-hidden="true">·</span><span>{k.note}</span></div>
     </Card>)}</div>
 
@@ -97,7 +97,7 @@ export default function Reports() {
         note={liveJoin.max ? `Most joined in ${yr(months[liveJoin.i])}: ${liveJoin.max} ${liveJoin.max === 1 ? 'person' : 'people'}.` : 'Nobody new joined after the start of the year.'} />
       <AnCard eyebrow="Claims · by month" title={fmt(clmV.reduce((t, v) => t + v, 0))} chip={<span className="chip">claims intimated</span>}
         seg={<AnSeg label="Claim type" value={af.type} onChange={type => setAf(x => ({...x, type}))} options={[['', 'All'], ['Pre-auth', 'Pre-auth'], ['Reimbursement', 'Reimbursement']]} />}
-        labels={months} values={clmV} int axis={ax} tt={i => yr(months[i])} unit={fmt} what="Claims intimated"
+        soFar={soFarOf(last)} labels={months} values={clmV} int axis={ax} tt={i => yr(months[i])} unit={fmt} what="Claims intimated"
         note={clmV.some(Boolean) ? `Busiest month: ${yr(months[clmV.lastIndexOf(Math.max(...clmV))])}, ${Math.max(...clmV)} claims.` : 'No claims in this period.'} />
     </div>
 
@@ -106,7 +106,7 @@ export default function Reports() {
         seg={<AnSeg label="Policy" value={bf.pol} onChange={pol => setBf(x => ({...x, pol}))} options={[['', 'All'], ...pols.map(p => [p.id, p.short])]} />}
         note={LY ? `Last policy year, claims paid ${pct(pd2[LY - 1], pv2[LY - 1])} of premium. This year is to date.` : ''}>
         <Legend items={[['Premium', 'var(--st-proc)'], ['Claims paid', 'var(--st-paid)']]} />
-        <Combo key={'pp' + bf.pol} group height={170} label="Premium against claims paid, by policy year" labels={PYEARS.map(y => 'FY' + y.slice(-2))} axis={ax} title={yTitle}
+        <Combo key={'pp' + bf.pol} soFar="to date" group height={170} label="Premium against claims paid, by policy year" labels={PYEARS.map(y => 'FY' + y.slice(-2))} axis={ax} title={yTitle}
           bars={[{color: 'var(--st-proc)', values: pv2}, {color: 'var(--st-paid)', values: pd2}]}
           rows={i => [['var(--st-proc)', 'Premium' + (f.plan ? ', plan ' + f.plan : ''), 'PKR ' + fmt(pv2[i])], ['var(--st-paid)', 'Claims paid', 'PKR ' + fmt(pd2[i])], ['', 'Paid out of premium', pct(pd2[i], pv2[i])]]} />
       </AnShell>

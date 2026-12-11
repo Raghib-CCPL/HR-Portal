@@ -51,20 +51,22 @@ const roundTop = (x, y, w, h) => { const r = Math.min(4, h, w / 2); return `M${x
 const Fade = ({id, color, from, to}) => <linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={color} stopOpacity={from} /><stop offset="1" stopColor={color} stopOpacity={to} /></linearGradient>;
 
 /* bars (stacked, or side by side with group) and smooth lines on one set of axes */
-export function Combo({labels, bars = [], lines = [], axis, title, rows, int, fill, group, height = 220, label}) {
+/* soFar: the last label is a period still running ("so far", "to date"); its bar is faded, its line dashed, and it is labelled */
+export function Combo({labels, bars = [], lines = [], axis, title, rows, int, fill, group, height = 220, label, soFar}) {
   const [ref, w, h] = useSize(), [on, setOn] = useState(null), uid = useId().replace(/:/g, '');
   const W = w || 600, B = fill ? Math.max(200, h - 26) : height, n = labels.length, top = 10, padL = 44, bw = (W - padL) / n;
   const total = i => group ? Math.max(0, ...bars.map(b => b.values[i])) : bars.reduce((s, b) => s + b.values[i], 0);
   const raw = Math.max(int ? 4 : 1, ...labels.map((_, i) => total(i)), ...lines.flatMap(l => l.values));
   let step = niceStep(raw / 4); if (int) step = Math.max(1, Math.ceil(step));
   const max = step * 4, Y = v => top + (B - top) * (1 - v / max), X = i => padL + (i + .5) * bw;
-  const every = (W < 420 && n > 6) || bw < 34 ? 2 : 1, gw = Math.min(bw * .56, 34);
+  const every = (W < 420 && n > 6) || bw < 34 ? 2 : 1, gw = Math.min(bw * .56, 34), part = i => soFar && i === n - 1, extra = soFar ? 13 : 0;
+  const tt = i => title(i) + (part(i) ? ', ' + soFar : '');
   return (
-    <div ref={ref} className={`chart${fill ? ' db-fill' : ''}`}><svg viewBox={`0 0 ${W} ${B + 26}`} role="group" aria-label={label}>
+    <div ref={ref} className={`chart${fill ? ' db-fill' : ''}`}><svg viewBox={`0 0 ${W} ${B + 26 + extra}`} role="group" aria-label={label}>
       <defs>{bars.map((b, j) => <Fade key={j} id={`${uid}b${j}`} color={b.color} from={1} to={.4} />)}{lines.map((l, j) => <Fade key={j} id={`${uid}l${j}`} color={l.color} from={.3} to={0} />)}</defs>
       {[0, 1, 2, 3, 4].map(k => <g key={k}><line x1={padL} x2={W} y1={Y(step * k)} y2={Y(step * k)} stroke="var(--line)" strokeDasharray={k ? '2 4' : undefined} />
         <text x={padL - 8} y={Y(step * k) + 4} textAnchor="end" fontSize="11" fill="var(--mute)">{axis(step * k)}</text></g>)}
-      {labels.map((l, i) => { let base = 0; return <g key={l} style={{'--i': i}}>
+      {labels.map((l, i) => { let base = 0; return <g key={l} style={{'--i': i}} className={part(i) ? 'is-sofar' : undefined}>
         {bars.map((b, j) => {
           const v = b.values[i]; if (v <= 0) return null;
           if (group) { const gwid = Math.min(bw * .72 / bars.length, 22), x0 = X(i) - (bars.length * gwid + (bars.length - 1) * 3) / 2; return <path key={j} className="col" d={roundTop(x0 + j * (gwid + 3), Y(v), gwid, B - Y(v))} fill={`url(#${uid}b${j})`} />; }
@@ -72,35 +74,39 @@ export function Combo({labels, bars = [], lines = [], axis, title, rows, int, fi
           return bars.slice(j + 1).some(x => x.values[i] > 0) ? <rect key={j} className="col" x={X(i) - gw / 2} y={y1} width={gw} height={y0 - y1} fill={`url(#${uid}b${j})`} />
             : <path key={j} className="col" d={roundTop(X(i) - gw / 2, y1, gw, y0 - y1)} fill={`url(#${uid}b${j})`} />;
         })}
-        {i % every === 0 && <text x={X(i)} y={B + 18} textAnchor="middle" fontSize="11" fill="var(--mute)">{l}</text>}
+        {(i % every === 0 || part(i)) && <text x={X(i)} y={B + 18} textAnchor="middle" fontSize="11" fill="var(--mute)">{l}</text>}
+        {part(i) && <text className="sofar-l" x={X(i)} y={B + 31} textAnchor="middle" fontSize="10" fill="var(--mute)">{soFar}</text>}
       </g>; })}
-      {lines.map((l, j) => { const P = l.values.map((v, i) => [X(i), Y(v)]), d = monoPath(P); return <g key={j}>
-        <path className="ar" d={`${d}L${X(n - 1)} ${B}L${X(0)} ${B}Z`} fill={`url(#${uid}l${j})`} />
+      {lines.map((l, j) => { const P = l.values.map((v, i) => [X(i), Y(v)]), cut = soFar && n > 2, d = monoPath(cut ? P.slice(0, -1) : P), tail = cut ? `M${P[n - 2][0]} ${P[n - 2][1]}L${P[n - 1][0]} ${P[n - 1][1]}` : ''; return <g key={j}>
+        <path className="ar" d={`${d}${cut ? `L${P[n - 1][0]} ${P[n - 1][1]}` : ''}L${X(n - 1)} ${B}L${X(0)} ${B}Z`} fill={`url(#${uid}l${j})`} />
         <path className="ln" pathLength="1" d={d} fill="none" stroke={l.color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        {cut && <path className="sofar-ln" d={tail} fill="none" stroke={l.color} strokeWidth="2" strokeDasharray="4 4" strokeLinecap="round" />}
         <path className="flow" pathLength="1" d={d} stroke={l.color} />
-        {P.map((p, i) => <circle key={i} className="pt" cx={p[0]} cy={p[1]} r={on === i ? 5.5 : i === n - 1 ? 4 : 0} fill={l.color} stroke="var(--surface)" strokeWidth="2" />)}
+        {P.map((p, i) => <circle key={i} className="pt" cx={p[0]} cy={p[1]} r={on === i ? 5.5 : i === n - 1 ? 4 : 0} fill={part(i) ? 'var(--surface)' : l.color} stroke={part(i) ? l.color : 'var(--surface)'} strokeWidth="2" />)}
       </g>; })}
       {on != null && lines.length > 0 && <line x1={X(on)} x2={X(on)} y1={top} y2={B} stroke="var(--mute)" />}
-      {labels.map((l, i) => <rect key={l} x={padL + i * bw} y="0" width={bw} height={B + 26} fill="transparent" {...hit(title(i), rows(i), () => setOn(i), () => setOn(null))} />)}
+      {labels.map((l, i) => <rect key={l} x={padL + i * bw} y="0" width={bw} height={B + 26 + extra} fill="transparent" {...hit(tt(i), rows(i), () => setOn(i), () => setOn(null))} />)}
     </svg></div>
   );
 }
 
 /* small line for a summary card: items [{v, label, title, rows}], the last point ringed */
-export function Spark({items, color = 'var(--series-b)', bare}) {
+export function Spark({items, color = 'var(--series-b)', bare, soFar}) {
   const [ref, w] = useSize(), [on, setOn] = useState(null), uid = useId().replace(/:/g, '');
   const W = w || 260, H = 52, n = items.length, bw = W / n, lo = Math.min(...items.map(x => x.v)), hi = Math.max(lo + 1, ...items.map(x => x.v));
-  const X = i => (i + .5) * bw, Y = v => 6 + (H - 10) * (1 - (v - lo) / (hi - lo)), P = items.map((x, i) => [X(i), Y(x.v)]), d = monoPath(P);
+  const X = i => (i + .5) * bw, Y = v => 6 + (H - 10) * (1 - (v - lo) / (hi - lo)), P = items.map((x, i) => [X(i), Y(x.v)]), cut = soFar && n > 2, d = monoPath(cut ? P.slice(0, -1) : P);
+  const tail = cut ? `M${P[n - 2][0]} ${P[n - 2][1]}L${P[n - 1][0]} ${P[n - 1][1]}` : '', part = i => soFar && i === n - 1;
   return (
     <div ref={ref} className="chart db-spark"><svg viewBox={`0 0 ${W} ${H + (bare ? 4 : 16)}`} role="group">
       <defs><Fade id={uid} color={color} from={.3} to={0} /></defs>
-      <path className="ar" d={`${d}L${X(n - 1)} ${H}L${X(0)} ${H}Z`} fill={`url(#${uid})`} />
+      <path className="ar" d={`${d}${cut ? `L${P[n - 1][0]} ${P[n - 1][1]}` : ''}L${X(n - 1)} ${H}L${X(0)} ${H}Z`} fill={`url(#${uid})`} />
       <path className="ln" pathLength="1" d={d} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" />
+      {cut && <path className="sofar-ln" d={tail} fill="none" stroke={color} strokeWidth="2" strokeDasharray="3 3" strokeLinecap="round" />}
       <path className="flow" pathLength="1" d={d} stroke={color} />
       {items.map((x, i) => <g key={x.label}>
-        <circle className="pt" cx={P[i][0]} cy={P[i][1]} r={on === i ? 4.5 : i === n - 1 ? 3.5 : 0} fill={color} stroke="var(--surface)" strokeWidth="2" />
+        <circle className="pt" cx={P[i][0]} cy={P[i][1]} r={on === i ? 4.5 : i === n - 1 ? 3.5 : 0} fill={part(i) ? 'var(--surface)' : color} stroke={part(i) ? color : 'var(--surface)'} strokeWidth="2" />
         {!bare && (W >= 240 || n <= 6 || i % 2 === 0) && <text x={X(i)} y={H + 13} textAnchor="middle" fontSize="10" fill="var(--mute)">{x.label}</text>}
-        <rect x={i * bw} y="0" width={bw} height={H + 16} fill="transparent" {...hit(x.title, x.rows, () => setOn(i), () => setOn(null))} />
+        <rect x={i * bw} y="0" width={bw} height={H + 16} fill="transparent" {...hit(x.title + (part(i) ? ', ' + soFar : ''), x.rows, () => setOn(i), () => setOn(null))} />
       </g>)}
     </svg></div>
   );
