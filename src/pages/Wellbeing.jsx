@@ -3,7 +3,7 @@ import {Card, PageHeader, Table} from '../components/ui.jsx';
 import {Combo, HBars} from '../components/charts.jsx';
 import * as S from '../data/seed.js';
 import * as W from '../data/wellbeing.js';
-import {toast, go} from '../lib/store.js';
+import {toast} from '../lib/store.js';
 
 const NOTE = <span className="cc-sub">Causes with fewer than {W.WB_FLOOR} claims are not compared. The comparison uses grouped counts; each claim also shows its own diagnosis.</span>;
 
@@ -25,7 +25,6 @@ function Alert({picked, onPick}) {
     <Card className="wb-alert wb-alert--on">
       <span className="cc-tag cc-tag--err start">Worth checking</span>
       <h2>{g.n} claims are {h.fr ? `${h.ratio.toFixed(1)} times higher` : 'much higher'} among employees than among their family members</h2>
-      <HBars format={v => v.toFixed(1) + ' per 100'} onPick={i => go(`#/claims?dx=${h.k}&who=${i ? 'fam' : 'emp'}`)} items={[['Employees', +h.er.toFixed(1), 'var(--st-rej)'], ['Family members', +h.fr.toFixed(1), 'var(--st-proc)']]} />
       <p>{h.emp} claims from {h.lives} employees, {h.fam} from {h.deps} family members. {why} This pattern can point to something in the workplace. It is a prompt to look, not a diagnosis.</p>
       <details open={matchMedia('(min-width:641px)').matches}><summary>{g.prog}: what to check ({g.tips.length})</summary><ol>{g.tips.map(t => <li key={t}>{t}</li>)}</ol></details>
       <div className="cc-row">
