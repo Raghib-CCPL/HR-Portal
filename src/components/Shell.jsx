@@ -3,7 +3,7 @@ import Icon from './Icon.jsx';
 import {Avatar, TitleSlot} from './ui.jsx';
 import mark from '../../assets/crescentcare-mark.png';
 import {notifs} from '../data/seed.js';
-import {bump, toast, saved, go} from '../lib/store.js';
+import {bump, toast, openList, saved, go} from '../lib/store.js';
 
 const NAV = [
   ['', [['overview', 'Home', 'home']]],
