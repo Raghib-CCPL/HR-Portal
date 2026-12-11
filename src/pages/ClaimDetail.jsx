@@ -37,7 +37,7 @@ export default function ClaimDetail({arg}) {
     <div className="cd-page">
       <Card className="cd-sum">
         <a href={'#/person/' + c.emp} className="plain"><Person name={c.name} sub={`Patient: ${c.rel === 'Self' ? 'self' : `${c.patient} (${c.rel.toLowerCase()})`}`} /></a>
-        <div className="cd-tiles">{tiles.map(([t, v]) => <div className="cc-stat-tile" key={t}><span className="cc-eyebrow">{t} (PKR)</span><span className="cc-stat">{v == null ? '–' : S.fmt(v)}</span></div>)}</div>
+        <div className="cd-tiles">{tiles.map(([t, v]) => <div className="cc-stat-tile" key={t}><span className="cc-eyebrow">{t} (PKR)</span>{v == null ? <span className="cc-stat cc-stat--wait">Not decided yet</span> : <span className="cc-stat">{S.fmt(v)}</span>}</div>)}</div>
         <dl className="cd-facts">{facts.map(([k, v]) => <div key={k} className="contents"><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       </Card>
       <div className="cd-col">
