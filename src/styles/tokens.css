@@ -30,7 +30,6 @@
   --r1: #2d6fc8; --r2: #4f86d0; --r3: #6f9bd8; --r4: #93b4dc; --r5: #adc7e6; --r6: #c9dff7;
   --tm1: #0e6e7a; --tm2: #5aa7b1; --tm3: #8cc6cd; --tm4: #b5dde2; --tm5: #d3ecef; --tm6: #e3f3f5;
   --tm-t1: #ffffff; --tm-t2: #121a26; --tm-t3: #121a26;
-  /* dashboard series: one colour per meaning, used by every chart, legend and tooltip (aliases resolve per theme) */
   /* status colours, the same on every page: green paid, teal approved, slate being processed, amber waiting, red rejected */
   --st-paid: var(--success); --st-appr: var(--series-b); --st-proc: #7a879c; --st-docs: var(--warn); --st-rej: var(--danger);
   --slate-soft: #eef1f5; --slate-ink: #46526a; --neutral-icon: #f1f4f8;

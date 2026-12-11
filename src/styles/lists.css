@@ -1,13 +1,3 @@
-/* Lists in the member portal's My Claims style (2026-12-11, user: Claims, Employees and Requests "like my claim
-   tab was in member portal"), and the Downloads page as a download centre. Theme variables only, so dark mode follows. */
-
-/* underline tabs, as in the member portal: blue line and blue count under the chosen one */
-.utabs { gap: 22px; }
-.utabs button { min-height: 46px; padding: 0 2px; font-size: 15px; border-bottom-width: 3px; }
-.utabs button em { min-width: 22px; height: 22px; padding: 0 7px; display: inline-grid; place-items: center; border-radius: var(--radius-pill); background: var(--surface-2); color: var(--mute); font-style: normal; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.utabs button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--accent); }
-.utabs button[aria-pressed="true"] em { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent-ink); }
-
 /* the list */
 .hl-list { list-style: none; margin: 0; padding: 0; }
 .cc-card:not(.cc-card--flush) .hl-list, .hl-list:only-child { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--surface); }
@@ -58,7 +48,6 @@
 .hl-go svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .hl-row:hover .hl-go { color: var(--ink); }
 
-/* laptops: one line per row: picture, who, what and when, amount, status, arrow */
 @media (min-width: 1024px) {
   .hl-row {
     grid-template-columns: 40px minmax(150px, 1fr) minmax(0, 2.4fr) 190px 170px 20px;
@@ -73,57 +62,3 @@
 }
 @media (prefers-reduced-motion: reduce) { .hl-row { transition: none; } }
 
-/* ---------- Downloads ---------- */
-.dlc-hero {
-  display: flex; align-items: center; gap: 18px; padding: 20px 22px; border-radius: var(--radius-card);
-  background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-card);
-}
-.dlc-hero__icon { flex: none; width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--accent-ink); }
-.dlc-hero__icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.dlc-hero__text { flex: 1; display: grid; gap: 3px; min-width: 0; }
-.dlc-hero__text b { font-size: 17px; color: var(--ink); }
-.dlc-hero__text span { font-size: 13.5px; color: var(--body); max-width: 620px; }
-.dlc-hero__facts { display: flex; gap: 0; margin: 0; }
-.dlc-hero__facts div { padding: 2px 20px; border-left: 1px solid var(--hair); }
-.dlc-hero__facts dt { font-size: 12.5px; color: var(--mute); }
-.dlc-hero__facts dd { margin: 2px 0 0; font-size: 17px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
-
-.dlc-group { display: grid; gap: 14px; }
-.dlc-group + .dlc-group { margin-top: 8px; }
-.dlc-group__head { display: flex; align-items: center; gap: 12px; }
-.dlc-group__icon { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--neutral-icon); color: var(--mute); }
-.dlc-group__icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
-.dlc-group h2 { margin: 0; font-size: 17px; font-weight: 700; color: var(--ink); }
-.dlc-group p { margin: 1px 0 0; font-size: 13.5px; color: var(--mute); }
-
-.dlc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 16px; }
-.dlc-file {
-  display: flex; flex-direction: column; gap: 6px; padding: 18px; border-radius: var(--radius-card);
-  background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-card); transition: border-color .15s ease, box-shadow .15s ease;
-}
-.dlc-file:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
-.dlc-file__top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 8px; }
-/* a small paper sheet with a folded corner and a PDF label */
-.dlc-doc {
-  position: relative; width: 44px; height: 54px; border-radius: 6px 12px 6px 6px; background: var(--surface-2); border: 1px solid var(--line);
-  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px;
-  background-image: linear-gradient(var(--line), var(--line)), linear-gradient(var(--line), var(--line)), linear-gradient(var(--line), var(--line));
-  background-size: 22px 2px, 26px 2px, 18px 2px; background-position: 8px 14px, 8px 20px, 8px 26px; background-repeat: no-repeat;
-}
-.dlc-doc::before { content: ""; position: absolute; top: -1px; right: -1px; width: 13px; height: 13px; border-radius: 0 11px 0 4px; background: color-mix(in srgb, var(--danger) 18%, var(--surface)); border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.dlc-doc span { padding: 1px 5px; border-radius: 4px; background: var(--danger); color: #fff; font-size: 9.5px; font-weight: 800; letter-spacing: .04em; }
-.dlc-who { font-size: 12px; font-weight: 600; color: var(--mute); background: var(--surface-2); border-radius: var(--radius-pill); padding: 3px 10px; }
-.dlc-file h3 { margin: 0; font-size: 15.5px; font-weight: 700; color: var(--ink); }
-.dlc-file p { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--body); flex: 1; }
-.dlc-file__meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 4px; font-size: 12.5px; color: var(--mute); }
-.dlc-got { display: inline-flex; align-items: center; gap: 4px; color: var(--success); font-weight: 600; }
-.dlc-got svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.dlc-btn { width: 100%; justify-content: center; }
-.dlc-btn svg { width: 17px; height: 17px; }
-
-@media (max-width: 900px) {
-  .dlc-hero { flex-wrap: wrap; }
-  .dlc-hero__facts { width: 100%; }
-  .dlc-hero__facts div:first-child { border-left: 0; padding-left: 0; }
-}
-@media (prefers-reduced-motion: reduce) { .dlc-file { transition: none; } }
