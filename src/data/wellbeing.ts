@@ -1,7 +1,12 @@
 /* What causes the claims (ICD-10 groups) and the employee-against-family workplace signal. */
-import {CLAIMS, EMP, MEMBERS, MONTHS, notifs} from './seed.js';
-import './requests.js'; /* its seeded notifications come first */
-export const WB_GROUPS = {
+import type {Claim} from '../api/schema';
+import {CLAIMS, EMP, MEMBERS, MONTHS, notifs} from './seed';
+export type WbGroup = {n: string, icd: [string, string][], prog: string, tips: string[]};
+export type WbIcd = {code: string, name: string, n: number, amt: number};
+export type WbCause = {k: string, n: number, amt: number, m: number[], ab: Record<string, number>, icd: Record<string, WbIcd>};
+export type WbSignal = {k: string, emp: number, fam: number, n: number, er: number, fr: number, ratio: number, lives: number, deps: number, fires: boolean};
+import './requests'; /* its seeded notifications come first */
+export const WB_GROUPS: Record<string, WbGroup> = {
   resp:{n:'Chest and breathing', icd:[['J06.9','Acute upper respiratory infection'],['J20.9','Acute bronchitis'],['J18.9','Pneumonia'],['J45.909','Asthma']],
     prog:'Winter chest-care programme', tips:['Offer a flu vaccination drive in the office before the cold months.','Check ventilation and air filters in closed work areas; keep dust and fumes low.','Run a short talk on stopping smoking and a sick-day rule so people stay home when unwell.']},
   infect:{n:'Fever and infections', icd:[['A09','Infectious gastroenteritis'],['A90','Dengue fever'],['A01.00','Typhoid fever'],['B34.9','Viral infection']],
@@ -25,16 +30,16 @@ export const WB_GROUPS = {
   other:{n:'Symptoms without a clear diagnosis', icd:[['R10.9','Abdominal pain'],['R50.9','Fever'],['R51.9','Headache']],
     prog:'General check-up day', tips:['Offer an annual health check so problems are found early.','Share a simple sleep, water and screen-break guide.','Keep a quiet rest area for people who feel unwell.']}
 };
-export const WB_CH = {resp:'10, respiratory system', infect:'1, infectious and parasitic diseases', digest:'11, digestive system', circ:'9, circulatory system', endo:'4, endocrine and metabolic', msk:'13, musculoskeletal system', gu:'14, genitourinary system', preg:'15, pregnancy and childbirth', inj:'19, injury and poisoning', eye:'7 and 8, eye and ear', other:'18, symptoms and abnormal findings (no definite diagnosis)'};
-export const wbBand = a => a <= 17 ? '0-17' : a <= 29 ? '18-29' : a <= 39 ? '30-39' : a <= 49 ? '40-49' : a <= 59 ? '50-59' : '60 and over';
+export const WB_CH: Record<string, string> = {resp:'10, respiratory system', infect:'1, infectious and parasitic diseases', digest:'11, digestive system', circ:'9, circulatory system', endo:'4, endocrine and metabolic', msk:'13, musculoskeletal system', gu:'14, genitourinary system', preg:'15, pregnancy and childbirth', inj:'19, injury and poisoning', eye:'7 and 8, eye and ear', other:'18, symptoms and abnormal findings (no definite diagnosis)'};
+export const wbBand = (a: number) => a <= 17 ? '0-17' : a <= 29 ? '18-29' : a <= 39 ? '30-39' : a <= 49 ? '40-49' : a <= 59 ? '50-59' : '60 and over';
 export const WB_BANDS = ['0-17','18-29','30-39','40-49','50-59','60 and over'];
-export const WB_BY_CARE = {
+export const WB_BY_CARE: Record<string, [string, number][]> = {
   'Doctor visits and medicines': [['resp',30],['infect',22],['digest',14],['msk',10],['circ',6],['endo',6],['other',8],['gu',4]],
   'Hospital stays': [['digest',20],['infect',14],['resp',10],['circ',14],['msk',14],['gu',12],['endo',6],['eye',4],['inj',6]],
   'Day-care procedures': [['eye',20],['digest',20],['gu',20],['msk',20],['circ',10],['endo',10]],
   'Births': [['preg',1]], 'Other maternity care': [['preg',1]], 'Accidents': [['inj',1]]};
-export const wbHash = s => { let x = 7; for (const ch of s) x = (x * 31 + ch.charCodeAt(0)) >>> 0; return x; };
-export function wbDx(c){
+export const wbHash = (s: string) => { let x = 7; for (const ch of s) x = (x * 31 + ch.charCodeAt(0)) >>> 0; return x; };
+export function wbDx(c: Claim): NonNullable<Claim["wb"]> {
   if (c.wb) return c.wb;
   const opts = WB_BY_CARE[c.care] || WB_BY_CARE['Hospital stays'], tot = opts.reduce((s, o) => s + o[1], 0), h = wbHash(c.no);
   if (c.rel === 'Self' && opts.length > 1 && (h >>> 3) % 100 < 38) { const rl = WB_GROUPS.resp.icd, ri = (h >>> 7) % rl.length; return c.wb = {g:'resp', code:rl[ri][0], name:rl[ri][1]}; }
@@ -43,21 +48,21 @@ export function wbDx(c){
   return c.wb = {g, code: list[i][0], name: list[i][1]};
 }
 export const wb = {sel:''};
-export function wbData(){
-  const G = {};
+export function wbData(): WbCause[] {
+  const G: Record<string, WbCause> = {};
   CLAIMS.forEach(c => { const d = wbDx(c), x = G[d.g] || (G[d.g] = {k:d.g, n:0, amt:0, m:Array(MONTHS.length).fill(0), ab:{}, icd:{}}); x.n++; x.amt += c.appr; x.m[c.m]++; const ab = wbBand(c.age); x.ab[ab] = (x.ab[ab] || 0) + 1; const e = x.icd[d.code] || (x.icd[d.code] = {code:d.code, name:d.name, n:0, amt:0}); e.n++; e.amt += c.appr; });
   return Object.values(G);
 }
 /* Workplace signal: claims per 100 employees against claims per 100 family members, for each cause.
    It fires when employees run at least WB_RATIO times the family rate and the cause has at least WB_FLOOR claims. Maternity and unclear symptoms are never compared. */
-export const WB_FLOOR = 5, WB_RATIO = 2, WB_SKIP = ['preg', 'other'];
-export function wbSignals(){
-  const lives = Math.max(1, EMP.length), deps = Math.max(1, MEMBERS.length - EMP.length), G = {};
+export const WB_FLOOR = 5, WB_RATIO = 2, WB_SKIP: string[] = ['preg', 'other'];
+export function wbSignals(): WbSignal[] {
+  const lives = Math.max(1, EMP.length), deps = Math.max(1, MEMBERS.length - EMP.length), G: Record<string, {k: string, emp: number, fam: number}> = {};
   CLAIMS.forEach(c => { const g = wbDx(c).g, x = G[g] || (G[g] = {k:g, emp:0, fam:0}); if (c.rel === 'Self') x.emp++; else x.fam++; });
   return Object.values(G).map(x => { const n = x.emp + x.fam, er = x.emp / lives * 100, fr = x.fam / deps * 100, ratio = fr ? er / fr : Infinity;
     return {...x, n, er, fr, ratio, lives, deps, fires: !WB_SKIP.includes(x.k) && n >= WB_FLOOR && ratio >= WB_RATIO}; });
 }
 export const wbHits = () => wbSignals().filter(x => x.fires).sort((a, b) => (b.ratio === a.ratio ? b.n - a.n : b.ratio - a.ratio));
-export const wbAttn = () => { const h = wbHits(); return h.length ? [['attention', 'Workplace health pattern worth checking', `${WB_GROUPS[h[0].k].n}: employees' claims run well above their families'`, h.length, '#/wellbeing']] : []; };
+export const wbAttn = (): [string, string, string, number, string][] => { const h = wbHits(); return h.length ? [['attention', 'Workplace health pattern worth checking', `${WB_GROUPS[h[0].k].n}: employees' claims run well above their families'`, h.length, '#/wellbeing']] : []; };
 export const MFULL_W = ['April','May','June','July','August','September','October','November','December'];
 { const top = wbHits()[0]; if (top) notifs.unshift({t: `A pattern worth checking: ${WB_GROUPS[top.k].n.toLowerCase()} claims are higher among employees than their families`, go: '#/wellbeing', read: false}); }
