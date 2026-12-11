@@ -9,7 +9,7 @@ const num = v => Number(String(v).replace(/[, ]/g, ''));
 
 /* the claims of a request; pass onAmount to make the requested amounts editable */
 export function ClaimsTable({items, onAmount}) {
-  return <Table heads={['Claim', 'Member', 'Received', 'Hospital or service', 'Policy', '#Billed', '#Approved', '#Not covered', '#Requested', ...(onAmount ? [] : ['Status', 'Decision'])]}>
+  return <Table fit heads={['Claim', 'Member', 'Received', 'Hospital or service', 'Policy', '#Billed', '#Approved', '#Not covered', '#Requested', ...(onAmount ? [] : ['Status', 'Decision'])]}>
     {items.map(i => { const c = R.claimOf(i.no); return <tr key={c.no}>
       <td className="m"><a href={'#/claim/' + c.no}>{c.no}</a></td><td className="strong">{c.patient} ({c.rel})</td><td className="m">{c.date}</td><td>{c.hosp}</td><td>{S.POL.find(p => p.id === c.pol).short}</td>
       <td className="num">{S.fmtM(c.billed)}</td><td className="num">{S.apprM(c)}</td><td className="num strong">{S.fmtM(c.over)}</td>

@@ -36,14 +36,14 @@ export default function Policy() {
     </Card>
     <Card flush title="Benefits and limits" sub="PKR per policy year. Panel limits apply at panel hospitals, non-panel limits everywhere else."
       actions={<Seg label="Plan" value={f.plan} onChange={plan => set({plan})} options={['A', 'B', 'C'].map(pl => [pl, 'Plan ' + pl])} />}>
-      <Table heads={['Benefit', 'Limit applies', '#Panel hospital', '#Non-panel', 'Co-pay', 'Pre-auth', 'Also covers']}>
+      <Table fit heads={['Benefit', 'Limit applies', '#Panel hospital', '#Non-panel', 'Co-pay', 'Pre-auth', 'Also covers']}>
         {S.benefits(p.id, f.plan).map(r => <tr key={r[0]}><td className="strong">{r[0]}</td><td>{r[1]}</td><td className="num strong">{r[2]}</td><td className="num">{r[3]}</td><td>{r[4]}</td>
           <td><span className={`cc-tag${r[5] === 'Yes' ? ' cc-tag--ok' : ''}`}>{r[5]}</span></td><td>{r[6]}</td></tr>)}
       </Table>
     </Card>
     <div className="pgrid">
       <Card flush title="Sub-limits" sub={'Smaller limits inside the main limit, Plan ' + f.plan}>
-        <Table heads={['Applies to', '#Limit (PKR)', 'Basis']}>{S.sublimits(p.id, f.plan).map(r => <tr key={r[0]}><td className="strong">{r[0]}</td><td className="num">{r[1]}</td><td>{r[2]}</td></tr>)}</Table>
+        <Table fit heads={['Applies to', '#Limit (PKR)', 'Basis']}>{S.sublimits(p.id, f.plan).map(r => <tr key={r[0]}><td className="strong">{r[0]}</td><td className="num">{r[1]}</td><td>{r[2]}</td></tr>)}</Table>
       </Card>
       {d.pool ? <Card title="Corporate pool" sub="Extra money for claims beyond a family's limit, approved case by case">
         <div className="cc-row figures">{[['Pool', d.pool], ['Used', used], ['Paid for claim revisions', committed], ['Balance', d.pool - used - committed]].map(([k, v]) => <div key={k}><span className="cc-eyebrow">{k}</span><div className="cc-kpi">{S.pk(v)}</div></div>)}</div>

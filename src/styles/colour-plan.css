@@ -811,3 +811,11 @@ svg.dlm__kind .fi-text { fill: #fff; font: 800 8.2px/1 var(--font-sans); letter-
 /* the month or year still running: faded bar, dashed line end, "so far" under its label (2026-12-11) */
 .chart g.is-sofar .col { opacity: .4; }
 .chart .sofar-l { font-style: italic; }
+
+/* tables that wrap their text so nothing hides past the card's right edge (2026-12-11) */
+.cc-table--fit th { white-space: normal; padding: 11px 10px; }
+.cc-table--fit td { white-space: normal; padding: 12px 10px; overflow-wrap: anywhere; }
+.cc-table--fit td.num, .cc-table--fit td.m, .cc-table--fit td:has(.cc-tag) { white-space: nowrap; overflow-wrap: normal; }
+.cc-table--fit td .amount { width: 100%; min-width: 0; max-width: 92px; }
+.cc-table--fit td:has(.amount) { width: 88px; }
+.cc-split + .cc-card { margin-top: var(--space-6, 24px); }

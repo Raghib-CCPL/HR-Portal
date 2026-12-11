@@ -57,12 +57,6 @@ export default function Endorsement({arg}) {
     <div className="cc-split">
       <div className="cc-stack wide-gap">
         <Card title="Status">{status}{r.reply && <div><span className="cc-eyebrow">Your reply</span><p className="quote">{r.reply}</p></div>}</Card>
-        <Card flush={!form} title={form ? 'Completed form' : R.FORM_NAME[r.type]} sub={form ? 'Sent as attached files' : `${S.fmt(n)} ${n === 1 ? 'person' : 'people'} affected · CNIC numbers are partly hidden on screen`}
-          actions={!form && <button type="button" className="cc-btn cc-btn--secondary cc-btn--sm" onClick={() => csv(R.FORM_NAME[r.type].replace(/ /g, '-') + '-' + r.id, [cols, ...R.formRows(r)])}>Download as form (Excel)</button>}>
-          {form ? <div className="cc-list">{r.files.map((file, i) => <div className="cc-item" key={i}><span className="dlicon"><Icon name="file" /></span><span className="cc-item__text"><span className="cc-item__title">{file.name}</span><span className="cc-sub">{R.fSize(file.size)}{i === 0 && ' · ' + R.FORM_NAME[r.type]}</span></span>
-            <button type="button" className="cc-btn cc-btn--secondary cc-btn--sm" onClick={() => file.url ? window.open(file.url, '_blank') : toast(`Demo: "${file.name}" would open here.`)}>Open</button></div>)}</div>
-            : <Table heads={cols}>{R.formRows(r).map((row, k) => <tr key={k}>{row.map((v, i) => <td key={i} className={i === 2 || (cols[0] === 'Policy' && i === 0) ? 'strong' : undefined}>{i === cnic ? R.maskC(v) : v}</td>)}</tr>)}</Table>}
-        </Card>
         <NewEmployee r={r} />
         <Card title="Request details"><Facts items={facts} /></Card>
       </div>
@@ -80,5 +74,11 @@ export default function Endorsement({arg}) {
         </div></Card>
       </div>
     </div>
+        <Card flush={!form} title={form ? 'Completed form' : R.FORM_NAME[r.type]} sub={form ? 'Sent as attached files' : `${S.fmt(n)} ${n === 1 ? 'person' : 'people'} affected · CNIC numbers are partly hidden on screen`}
+      actions={!form && <button type="button" className="cc-btn cc-btn--secondary cc-btn--sm" onClick={() => csv(R.FORM_NAME[r.type].replace(/ /g, '-') + '-' + r.id, [cols, ...R.formRows(r)])}>Download as form (Excel)</button>}>
+      {form ? <div className="cc-list">{r.files.map((file, i) => <div className="cc-item" key={i}><span className="dlicon"><Icon name="file" /></span><span className="cc-item__text"><span className="cc-item__title">{file.name}</span><span className="cc-sub">{R.fSize(file.size)}{i === 0 && ' · ' + R.FORM_NAME[r.type]}</span></span>
+        <button type="button" className="cc-btn cc-btn--secondary cc-btn--sm" onClick={() => file.url ? window.open(file.url, '_blank') : toast(`Demo: "${file.name}" would open here.`)}>Open</button></div>)}</div>
+        : <Table fit heads={cols}>{R.formRows(r).map((row, k) => <tr key={k}>{row.map((v, i) => <td key={i} className={i === 2 || (cols[0] === 'Policy' && i === 0) ? 'strong' : undefined}>{i === cnic ? R.maskC(v) : v}</td>)}</tr>)}</Table>}
+    </Card>
   </>;
 }

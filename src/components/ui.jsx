@@ -146,9 +146,10 @@ export function ListRow({href, tone, av, name, sub, what, whatSub, amt, amtSub, 
 export const ListAvatar = ({name}) => <span className="cc-avatar cc-avatar--md" aria-hidden="true">{initials(name)}</span>;
 
 /* heads: strings; a head starting with "#" is a right-aligned number column */
-export function Table({heads, children, empty = 'Nothing matches these filters.'}) {
+/* fit: text wraps so the table fits its card instead of scrolling sideways */
+export function Table({heads, children, empty = 'Nothing matches these filters.', fit}) {
   return (
-    <div className="cc-table-wrap"><table className="cc-table">
+    <div className="cc-table-wrap"><table className={'cc-table' + (fit ? ' cc-table--fit' : '')}>
       <thead><tr>{heads.map((h, i) => h.startsWith('#') ? <th key={i} className="num">{h.slice(1)}</th> : <th key={i}>{h}</th>)}</tr></thead>
       <tbody>{children && children.length !== 0 ? children : <tr><td colSpan={heads.length} className="empty">{empty}</td></tr>}</tbody>
     </table></div>
