@@ -49,7 +49,7 @@ function attention() {
 }
 
 const ATTN_ICON = [['Claims waiting', 'file'], ['Workplace', 'heart'], ['Families', 'users'], ['Claim revisions', 'claim'], ['Endorsements', 'swap']];
-const LC_TABS = [['', 'All', 'var(--accent)'], ['Processing', 'Processing', 'var(--st-proc)'], ['Documents pending', 'Docs pending', 'var(--st-docs)'], ['Approved', 'Approved', 'var(--st-appr)'], ['Paid', 'Paid', 'var(--st-paid)'], ['Rejected', 'Rejected', 'var(--st-rej)']];
+const LC_TABS = [['', 'All', 'var(--accent)'], ['Processing', 'Being processed', 'var(--st-proc)'], ['Documents pending', 'Docs pending', 'var(--st-docs)'], ['Approved', 'Approved', 'var(--st-appr)'], ['Paid', 'Paid', 'var(--st-paid)'], ['Rejected', 'Rejected', 'var(--st-rej)']];
 
 /* Home: the latest claims, with a status filter and an amount that is never just a dash */
 function LatestClaims({L}) {

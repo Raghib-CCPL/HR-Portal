@@ -118,7 +118,9 @@ export function StatCards({items, label = 'Summary'}) {
 }
 
 const CLAIM_TONE = {Paid: 'done', Approved: 'approved', Processing: 'moving', 'Documents pending': 'waiting', Intimated: 'moving', Rejected: 'stopped'};
-export const Tag = ({st, map = CLAIM_TONE}) => <span className={`cc-tag${map[st] ? ' cc-tag--' + TONE[map[st]] : ''}`}>{st}</span>;
+/* one name per status everywhere: the data says Processing, the screen says Being processed */
+const SHOW_ST = {Processing: 'Being processed'};
+export const Tag = ({st, map = CLAIM_TONE}) => <span className={`cc-tag${map[st] ? ' cc-tag--' + TONE[map[st]] : ''}`}>{SHOW_ST[st] || st}</span>;
 
 export const Note = ({kind, children}) => (
   <div className={`cc-banner${kind ? ' cc-banner--' + kind : ''}`}><Icon name="info" /><span>{children}</span></div>
