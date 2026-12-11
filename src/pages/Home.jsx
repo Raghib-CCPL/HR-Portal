@@ -1,6 +1,6 @@
-import {useEffect, useLayoutEffect, useRef, useState} from 'react';
+import {useEffect, useState} from 'react';
 import Icon from '../components/Icon.jsx';
-import {Card, Table, Row, Tag, Person, InHeader, ChipSelect, CountUp} from '../components/ui.jsx';
+import {Card, Table, Row, Tag, Person, InHeader, ChipSelect, CountUp, DownloadMenu, useSlidePill} from '../components/ui.jsx';
 import {Combo, Spark, HBars, Legend, TickGauge} from '../components/charts.jsx';
 import EndorsementForm from '../forms/EndorsementForm.jsx';
 import RevisionForm from '../forms/RevisionForm.jsx';
@@ -90,31 +90,54 @@ function attention() {
   ];
 }
 
+const ATTN_ICON = [['Claims waiting', 'file'], ['Workplace', 'heart'], ['Families', 'users'], ['Claim revisions', 'claim'], ['Endorsements', 'swap']];
+const LC_TABS = [['', 'All', 'var(--accent)'], ['Processing', 'Processing', 'var(--st-proc)'], ['Documents pending', 'Docs pending', 'var(--st-docs)'], ['Approved', 'Approved', 'var(--st-appr)'], ['Paid', 'Paid', 'var(--st-paid)'], ['Rejected', 'Rejected', 'var(--st-rej)']];
+
+/* Home: the latest claims, with a status filter and an amount that is never just a dash */
+function LatestClaims({L}) {
+  const [st, setSt] = useState('');
+  const list = st ? L.filter(c => c.st === st) : L, rows = list.slice(0, 5);
+  const amount = c => S.apprM(c) !== '–' ? [fmt(c.appr), c.st === 'Paid' ? 'paid' : 'approved'] : c.st === 'Rejected' ? ['–', 'not covered'] : [fmt(c.billed), 'billed'];
+  return <Card className="lc-card" title="Latest claim updates" actions={<ChipSelect label="Status" value={st} onChange={setSt} options={LC_TABS.map(([v, l]) => [v, `${l} · ${v ? L.filter(x => x.st === v).length : L.length}`])} />}>
+    {rows.length ? <div className="lc-feed">{rows.map(c => { const [amt, what] = amount(c); return <a className="lc-row" key={c.no} href={'#/claim/' + c.no}>
+      <Person name={c.name} sub={`${c.no} · ${c.rel}`} /><Tag st={c.st} /><span className="lc-amt"><b>{amt}</b><small>{what}</small></span></a>; })}</div>
+      : <p className="cc-empty">No claims with this status in this period.</p>}
+    <div className="lc-foot"><span>{rows.length} of {fmt(list.length)} {st ? st.toLowerCase() + ' ' : ''}{list.length === 1 ? 'claim' : 'claims'}</span>
+      <a href={'#/claims' + (st ? '?st=' + st : '')}>See all <Icon name="arrowRight" /></a></div>
+  </Card>;
+}
+
+/* Policy analytics: one card shape and one bar chart for every figure; the highest bar is the coloured one */
+function AnSeg({label, value, onChange, options}) {
+  const ref = useSlidePill(value);
+  return <div className="an-seg" role="group" aria-label={label} ref={ref}><span className="slide-pill" aria-hidden="true" />
+    {options.map(([v, l]) => <button type="button" key={v} aria-pressed={value === v} onClick={() => onChange(v)}>{l}</button>)}</div>;
+}
+function ViewSwitch({value, onChange}) {
+  const ref = useSlidePill(value);
+  return <div className="mf-view" role="group" aria-label="Chart style" ref={ref}><span className="slide-pill" aria-hidden="true" />
+    {[['line', 'Lines'], ['bar', 'Bars']].map(([v, l]) => <button type="button" key={v} aria-pressed={value === v} onClick={() => onChange(v)}>{l}</button>)}</div>;
+}
+function AnShell({eyebrow, title, chip, seg, note, children}) {
+  return <Card className="an-card" eyebrow={eyebrow} title={title} actions={chip}>
+    {seg}<div className="an-body">{children}</div>
+    {note && <span className="an-note">{note}</span>}
+  </Card>;
+}
+function AnCard({eyebrow, title, chip, seg, labels, values, int, axis, tt, unit, what, note}) {
+  const top = values.lastIndexOf(Math.max(...values));
+  return <Card className="an-card" eyebrow={eyebrow} title={title} actions={chip}>
+    {seg}
+    <Combo key={values.join()} int={int} height={170} label={eyebrow} labels={labels} axis={axis} title={tt || (i => labels[i])}
+      bars={[{color: 'var(--series-b)', values: values.map((v, i) => i === top ? v : 0)}, {color: 'var(--bar-dim)', values: values.map((v, i) => i === top ? 0 : v)}]}
+      rows={i => [[i === top ? 'var(--series-b)' : 'var(--bar-dim)', what, unit(values[i])]]} />
+    {note && <span className="an-note">{note}</span>}
+  </Card>;
+}
+
 const Arrow = ({href, label}) => <a className="arrow-btn" href={href} aria-label={label}><Icon name="arrowUpRight" /></a>;
 const lower = t => t[0].toLowerCase() + t.slice(1);
 
-/* the dark pill behind the chosen period: measured from the chosen button, so it slides when the period changes */
-function useSegPill(dep) {
-  const seg = useRef(null), pill = useRef(null);
-  useLayoutEffect(() => {
-    const box = seg.current, p = pill.current;
-    if (!box || !p) return;
-    const place = () => {
-      const on = box.querySelector('button[aria-pressed="true"], .fchip--on');
-      if (!on) { p.style.opacity = '0'; return; }
-      const b = on.getBoundingClientRect(), r = box.getBoundingClientRect();
-      p.style.width = b.width + 'px';
-      p.style.transform = `translateX(${b.left - r.left - box.clientLeft + box.scrollLeft}px)`;
-      p.style.opacity = '1';
-    };
-    place();
-    const ro = new ResizeObserver(place);
-    ro.observe(box);
-    document.fonts?.ready.then(place);
-    return () => ro.disconnect();
-  }, [dep]);
-  return [seg, pill];
-}
 
 export default function Home() {
   const [f, set] = useFilters('home', {pol: '', plan: '', period: 'ytd', from: 0, to: MONTHS.length - 1});
@@ -134,12 +157,7 @@ export default function Home() {
   const paidY = pols.map(p => [...HIST[p.id].prem.map((x, k) => r1k(p.prem * x * HIST[p.id].paid[k] * share(p))), sum(CLAIMS.filter(c => inScope(c) && c.pol === p.id && c.st === 'Paid'), 'paid')]);
   const pv = PYEARS.map((_, i) => premY.reduce((s, y) => s + y[i], 0)), pd = PYEARS.map((_, i) => paidY.reduce((s, y) => s + y[i], 0));
   const yTitle = i => 'Policy year ' + PYEARS[i] + (i === PYEARS.length - 1 ? ' (to date)' : '');
-  const polColors = pols.map(p => [p.short, `var(--pol-${p.id})`]);
 
-  const covered = months.map((m, i) => {
-    const k = first + i, cov = lives.filter(x => joinM(x) <= k).length, add = lives.filter(x => joinM(x) === k).length;
-    return {v: cov, label: m, title: yr(m), rows: [['var(--series-b)', 'Covered by month end', fmt(cov)], ['', k ? 'Joined this month' : 'Covered from the start', fmt(add)]]};
-  });
   const pools = pols.filter(p => DET[p.id].pool).map(p => ({
     p, size: DET[p.id].pool, used: sum(S.poolOf(p.id).filter(inPeriod), 'appr'),
     com: R.brItems().filter(x => x.st === 'Approved' && x.src === 'pool' && x.c.pol === p.id && inPeriod(x.c)).reduce((s, x) => s + x.appr, 0),
@@ -153,7 +171,14 @@ export default function Home() {
   const SERIES = [['bill', 'Billed', 'var(--series-a)', a => sum(a, 'billed')], ['appr', 'Approved', 'var(--st-appr)', a => sum(a.filter(isDec), 'appr')], ['paid', 'Paid', 'var(--st-paid)', a => sum(a, 'paid')]];
   const shown = SERIES.filter(s => cf.show.includes(s[0])).map(([, name, color, get]) => ({name, color, values: cBy.map(get)}));
   const toggle = k => setCf(c => ({...c, show: c.show.includes(k) ? (c.show.length > 1 ? c.show.filter(x => x !== k) : c.show) : [...c.show, k]}));
-  const mN = byM.map(a => a.length), peak = mN.indexOf(Math.max(...mN));
+  // Policy analytics: the same bar chart in all three cards, each with its own filter
+  const [af, setAf] = useState({prem: '', who: '', type: ''});
+  const premPick = af.prem && pols.some(p => p.id === af.prem) ? pols.filter(p => p.id === af.prem) : pols;
+  const premV = PYEARS.map((_, i) => premPick.reduce((t, p) => t + premY[pols.indexOf(p)][i], 0));
+  const livePick = lives.filter(x => !af.who || (af.who === 'emp') === (x.rel === 'Self'));
+  const liveV = months.map((_, i) => livePick.filter(x => joinM(x) <= first + i).length);
+  const liveJoin = months.reduce((b, _, i) => { const n = livePick.filter(x => joinM(x) === first + i && first + i > 0).length; return n > b.max ? {max: n, i} : b; }, {max: 0, i: 0});
+  const clmV = byM.map(a => a.filter(c => !af.type || c.type === af.type).length);
 
   const GEN = [['Men', 'var(--g-men)', 'Male'], ['Women', 'var(--g-women)', 'Female'], ['Prefer not to say', 'var(--g-other)', 'Prefer not to say']];
   const ages = GEN.map(g => S.DBANDS.map((_, k) => dec.filter(c => S.dBand(c.age) === k && S.MEMBY[c.code].gender === g[2])));
@@ -164,6 +189,20 @@ export default function Home() {
 
   const polsOfEnd = r => r.pol ? [r.pol] : [...new Set((r.emp ? empOf(r.emp).members : r.people || []).flatMap(x => x.pols || R.polsFor(x.rel)))];
   const endPlan = r => r.plan || (r.emp ? empOf(r.emp).plan : ''), endM = r => (r.sent.getFullYear() - 2026) * 12 + r.sent.getMonth() - 3;
+  // the other analytics cards: each has its own small filter
+  const [bf, setBf] = useState({pol: '', age: 'amt', rel: '', care: 'amt', prov: 'amt', emp: 'n'});
+  const LY = PYEARS.length - 1, pPick = bf.pol && pols.some(p => p.id === bf.pol) ? pols.filter(p => p.id === bf.pol) : pols;
+  const pv2 = PYEARS.map((_, i) => pPick.reduce((t, p) => t + premY[pols.indexOf(p)][i], 0)), pd2 = PYEARS.map((_, i) => pPick.reduce((t, p) => t + paidY[pols.indexOf(p)][i], 0));
+  const ageV = ages.map(row => row.map(a => bf.age === 'amt' ? sum(a, 'appr') : a.length));
+  const ageTop = ageV.reduce((b, row, j) => row.reduce((bb, v, k) => v > bb.v ? {v, j, k} : bb, b), {v: 0, j: 0, k: 0});
+  const REL = [['Employees', ['Self']], ['Spouses', ['Spouse']], ['Children', ['Son', 'Daughter']], ['Parents', ['Father', 'Mother']]];
+  const relV = REL.map(([, r]) => { const lv = lives.filter(x => r.includes(x.rel)).length, cl = L.filter(c => r.includes(c.rel) && (!bf.rel || c.type === bf.rel)).length; return lv ? Math.round(cl / lv * 100) : 0; });
+  const relTop = {v: Math.max(...relV), n: REL[relV.lastIndexOf(Math.max(...relV))][0]};
+  const careI = CARE.map(([n]) => { const a = L.filter(c => c.care === n), amt = sum(a.filter(isDec), 'appr'); return [n, bf.care === 'amt' ? amt : a.length, '', '']; }).sort((x, y) => y[1] - x[1]);
+  const careTot = careI.reduce((t, x) => t + x[1], 0);
+  const provI = HOSP.map(h => { const a = dec.filter(c => c.hosp === h), amt = sum(a, 'appr'); return [h === 'Non-panel clinic' ? 'Non-panel hospitals and clinics' : h, bf.prov === 'amt' ? amt : a.length, h === 'Non-panel clinic' ? 'var(--warn)' : '', '']; }).sort((x, y) => y[1] - x[1]).slice(0, 5);
+  const empAll = [...new Set(L.map(c => c.emp))].map(id => { const a = L.filter(c => c.emp === id); return {id, n: a.length, amt: sum(a.filter(isDec), 'appr')}; });
+  const empN = empAll.length, topE = [...empAll].sort((x, y) => bf.emp === 'n' ? y.n - x.n || y.amt - x.amt : y.amt - x.amt || y.n - x.n).slice(0, 5);
   const EN = R.ENDS.filter(r => (!f.pol || polsOfEnd(r).includes(f.pol)) && (!f.plan || !endPlan(r) || endPlan(r) === f.plan) && endM(r) >= first && endM(r) <= last);
   const effects = EN.map(R.premEffect).filter(v => v != null);
   const types = Object.keys(R.EN_TYPES).map(t => [t, EN.filter(r => r.type === t)]).filter(x => x[1].length), emax = Math.max(1, ...types.map(x => x[1].length));
@@ -183,23 +222,18 @@ export default function Home() {
   const groups = S.SGROUPS.map(g => [g, L.filter(c => g[2].includes(c.st)).length]), gmax = Math.max(1, ...groups.map(x => x[1]));
   const settled = L.length ? Math.round(paid.length / L.length * 100) : 0;
   const emps = lives.filter(x => x.rel === 'Self').length, paidAmt = sum(paid, 'paid');
-  const QUICK = [['mtd', 'Month to date'], ['quarter', 'Quarter'], ['ytd', 'Year to date']], MORE = S.DPERIODS.filter(([v]) => !QUICK.some(q => q[0] === v));
-  const [segRef, pillRef] = useSegPill(f.period);
   const fkey = [f.period, f.pol, f.plan, f.from, f.to].join('|');
 
   return <>
     <Greeting />
 
     <div className="r8-bar" role="group" aria-label="Filters for the whole page">
-      <div className="r8-seg" role="group" aria-label="Period" ref={segRef}>
-        <span className="r8-seg__pill" ref={pillRef} aria-hidden="true" />
-        {QUICK.map(([v, l]) => <button type="button" key={v} aria-pressed={f.period === v} onClick={() => set({period: v})}>{l}</button>)}
-        <FilterChip label="More periods" placeholder="More" value={f.period} onChange={period => set({period})} options={MORE} />
-      </div>
+      <FilterChip label="Period" value={f.period} onChange={period => set({period})} options={S.DPERIODS} />
       <FilterChip label="Policy" value={f.pol} onChange={pol => set({pol})} options={[['', 'All policies'], ...POL.map(p => [p.id, p.name])]} />
       <FilterChip label="Plan" value={f.plan} onChange={plan => set({plan})} options={[['', 'All plans'], ['A', 'Plan A'], ['B', 'Plan B'], ['C', 'Plan C']]} />
       {f.period === 'custom' && <><FilterChip label="From" value={f.from} onChange={v => set({from: +v})} options={monthOpts} /><FilterChip label="To" value={f.to} onChange={v => set({to: +v})} options={monthOpts} /></>}
-      <button type="button" className="cc-btn cc-btn--secondary r8-export" onClick={() => exportCsv(f)}><Icon name="download" />Export (CSV)</button>
+      <span className="cc-spacer" />
+      <DownloadMenu items={[['CSV', 'This page\'s figures as a spreadsheet', () => exportCsv(f), 'csv']]} />
     </div>
 
     <section className="r8-cards" aria-label={`Summary, ${lower(periodLabel(f))}`}>
@@ -254,94 +288,103 @@ export default function Home() {
         <ChipSelect label="Claim type" value={cf.type} onChange={type => setCf(c => ({...c, type}))} options={[['', 'All claims'], ['Pre-auth', 'Pre-auth (cashless)'], ['Reimbursement', 'Reimbursement']]} />
         <ChipSelect label="Patient" value={cf.who} onChange={who => setCf(c => ({...c, who}))} options={[['', 'Everyone'], ['emp', 'Employees'], ['fam', 'Family']]} />
         <span className="mf-note">{fmt(cL.length)} {cL.length === 1 ? 'claim' : 'claims'}</span>
-        <div className="mf-view" role="group" aria-label="Chart style">{[['line', 'Lines'], ['bar', 'Bars']].map(([v, l]) => <button type="button" key={v} aria-pressed={cf.view === v} onClick={() => setCf(c => ({...c, view: v}))}>{l}</button>)}</div>
+        <ViewSwitch value={cf.view} onChange={view => setCf(c => ({...c, view}))} />
       </div>
       <Combo key={cf.view + cf.type + cf.who + cf.show.join()} label="Claims money by month" labels={months} axis={ax} title={i => yr(months[i])} height={260}
         lines={cf.view === 'line' ? shown : []} bars={cf.view === 'bar' ? shown : []} group
         rows={i => [...SERIES.map(([, name, color, get]) => [color, name, 'PKR ' + fmt(get(cBy[i]))]), ['', 'Claims', fmt(cBy[i].length)]]} />
     </Card>
 
-    <div className="home-split">
-      <Card flush title="Latest claim updates" sub="Select a claim to see what happens next" actions={<a className="cc-btn cc-btn--secondary cc-btn--sm" href="#/claims">All claims <Icon name="arrowRight" /></a>}>
-        <Table heads={['Employee', 'Status and next step', 'Hospital or service', '#Approved (PKR)']}>
-          {L.slice(0, 6).map(c => <Row key={c.no} href={'#/claim/' + c.no}>
-            <td><Person name={c.name} sub={<><a href={'#/claim/' + c.no}>{c.no}</a> · {c.rel}</>} /></td><td className="wrap"><Tag st={c.st} /><div className="cc-sub">{S.nextStep(c)}</div></td><td className="wrap">{c.hosp}</td><td className="num strong">{S.apprM(c)}</td>
-          </Row>)}
-        </Table>
+    {pSize > 0 && <section className="pool-strip" aria-label="Corporate pool">
+      <span className="pool-strip__ic" aria-hidden="true"><Icon name="money" /></span>
+      <span className="pool-strip__t"><b>Corporate pool</b><small>PKR {sh(pUsed)} used of {sh(pSize)}{f.plan ? ', plan ' + f.plan : ''}</small></span>
+      <div className="pool-strip__bars">{pools.map(x => { const left = Math.max(0, x.size - x.used - x.com), used = Math.round((x.used + x.com) / x.size * 100);
+        return <div key={x.p.id} title={`PKR ${fmt(left)} left`}><span className="pool-strip__l">{x.p.short} · {used}%<em>PKR {sh(left)} left</em></span>
+          <div className="cc-bar" role="img" aria-label={`${x.p.short} pool: PKR ${fmt(x.used)} paid on claims, ${fmt(x.com)} agreed on claim revisions, of ${fmt(x.size)}`}><span style={{width: x.used / x.size * 100 + '%'}} /><span className="warn" style={{width: x.com / x.size * 100 + '%'}} /></div></div>; })}</div>
+      <span className="chip chip--teal">{Math.round(pUsed / pSize * 100)}% used</span>
+    </section>}
+
+    <div className="home-two">
+      <Card className="attn-card" title="Needs your attention" actions={<span className={`chip${openItems ? ' chip--warn' : ''}`}>{openItems} open</span>}>
+        {openItems ? <div className="attn">{attn.filter(x => x[3]).map(([warn, t, s, v, h], i) => <a className={`attn-row${warn ? ' attn-row--warn' : ''}${i === 0 ? ' attn-row--top' : ''}`} href={h} key={t}>
+          <span className="attn-ic" aria-hidden="true"><Icon name={ATTN_ICON.find(([k]) => t.startsWith(k))?.[1] || 'info'} /></span>
+          <span className="attn-t"><b>{t}</b><small>{s}</small></span><span className="attn-n">{v}</span><Icon name="chevron" className="cc-chev" />
+        </a>)}</div> : <p className="cc-empty">Nothing needs you right now.</p>}
       </Card>
-      <div>
-        <Card title="Needs your attention" sub="Things you can help move today" actions={<span className={`chip${openItems ? ' chip--warn' : ''}`}>{openItems} open</span>}>
-          <div className="cc-list">{attn.map(([warn, t, s, v, h]) => <a className="cc-item" href={h} key={t}>
-            <span className="attn-dot" style={{background: v ? (warn ? 'var(--warn)' : 'var(--st-proc)') : 'var(--track)'}} />
-            <span className="cc-item__text"><span className="cc-item__title">{t}</span><span className={`cc-item__flag${warn && v ? ' cc-item__flag--warn' : ''}`}>{s}</span></span><span className="cc-item__value">{v}</span><Icon name="chevron" className="cc-chev" />
-          </a>)}</div>
-        </Card>
-        <Card title="Corporate pool" sub={pSize ? `PKR ${sh(pUsed)} used of ${sh(pSize)}${f.plan ? ', by plan ' + f.plan : ''}` : 'No corporate pool on this policy'} actions={pSize ? <span className="chip chip--teal">{Math.round(pUsed / pSize * 100)}% used</span> : null}>
-          <div className="db-pools">{pools.map(x => <div className="db-pool" key={x.p.id}>
-            <div><span>{x.p.short}</span><span className="v">{Math.round((x.used + x.com) / x.size * 100)}% · PKR {fmt(Math.max(0, x.size - x.used - x.com))} left</span></div>
-            <div className="cc-bar" role="img" aria-label={`${x.p.short} pool: PKR ${fmt(x.used)} paid on claims, ${fmt(x.com)} agreed on claim revisions, of ${fmt(x.size)}`}><span style={{width: x.used / x.size * 100 + '%'}} /><span className="warn" style={{width: x.com / x.size * 100 + '%'}} /></div>
-          </div>)}</div>
-        </Card>
-      </div>
+      <LatestClaims L={L} />
     </div>
 
     <div className="sec-head"><h2>Policy analytics</h2><span className="cc-sub">{periodLabel(f)}{f.pol ? ' · ' + POL.find(p => p.id === f.pol).short : ''}{f.plan ? ' · plan ' + f.plan : ''}</span></div>
-    <div className="cc-row3">
-      <Card eyebrow="Premium (PKR) · this year" title={sh(prem)} actions={<a className="chip" href="#/policy">{pols.length} {pols.length === 1 ? 'policy' : 'policies'}</a>}>
-        <span className="cc-sub">For the policy year{f.plan ? `, plan ${f.plan}'s share by lives` : ''}</span>
-        <Legend items={polColors} />
-        <Combo label="Premium per policy by policy year" labels={PYEARS.map(y => 'FY' + y.slice(-2))} height={150} axis={ax} title={yTitle}
-          lines={pols.map((p, j) => ({color: `var(--pol-${p.id})`, values: premY[j]}))} rows={i => pols.map((p, j) => [`var(--pol-${p.id})`, p.short, 'PKR ' + fmt(premY[j][i])])} />
-      </Card>
-      <Card eyebrow="Lives covered · now" title={fmt(lives.length)} actions={<span className="chip chip--ok">+{fmt(lives.filter(x => joinM(x) > 0).length)} after 1 Apr</span>}>
-        <span className="cc-sub">Employees and dependents, by month end</span>
-        <Spark items={covered} />
-      </Card>
-      <Card eyebrow="Claims · by month" title="Claims intimated by month">
-        <Combo fill int label="Claims intimated by month" labels={months} axis={ax} title={i => yr(months[i])}
-          bars={[{color: 'var(--series-b)', values: mN.map((v, i) => i === peak ? v : 0)}, {color: 'var(--bar-dim)', values: mN.map((v, i) => i === peak ? 0 : v)}]}
-          rows={i => [[i === peak ? 'var(--series-b)' : 'var(--bar-dim)', 'Claims intimated', fmt(mN[i])], ['', 'Pre-auth', fmt(byM[i].filter(c => c.type === 'Pre-auth').length)], ['', 'Reimbursement', fmt(byM[i].filter(c => c.type === 'Reimbursement').length)], ['', 'Paid', fmt(byM[i].filter(c => c.st === 'Paid').length)]]} />
-        <span className="cc-sub">Busiest month: {yr(months[peak])}, {mN[peak]} claims.</span>
-      </Card>
+    <div className="cc-row3 an-row">
+      <AnCard eyebrow="Premium (PKR) · by policy year" title={sh(premV[premV.length - 1])} chip={<a className="chip" href="#/policy">{premPick.length} {premPick.length === 1 ? 'policy' : 'policies'}</a>}
+        seg={<AnSeg label="Policy" value={af.prem} onChange={prem => setAf(x => ({...x, prem}))} options={[['', 'All'], ...pols.map(p => [p.id, p.short])]} />}
+        labels={PYEARS.map(y => 'FY' + y.slice(-2))} values={premV} axis={ax} tt={yTitle} unit={v => 'PKR ' + fmt(v)} what="Premium"
+        note={premV.length > 1 && premV[premV.length - 2] ? `${premV[premV.length - 1] >= premV[premV.length - 2] ? 'Up' : 'Down'} ${pct(Math.abs(premV[premV.length - 1] - premV[premV.length - 2]), premV[premV.length - 2])} on last policy year.` : ''} />
+      <AnCard eyebrow="Lives covered · by month end" title={fmt(liveV[liveV.length - 1] ?? 0)} chip={<span className="chip chip--ok">+{fmt(livePick.filter(x => joinM(x) > 0).length)} after 1 Apr</span>}
+        seg={<AnSeg label="Who" value={af.who} onChange={who => setAf(x => ({...x, who}))} options={[['', 'Everyone'], ['emp', 'Employees'], ['fam', 'Family']]} />}
+        labels={months} values={liveV} int axis={ax} tt={i => yr(months[i])} unit={fmt} what="Covered by month end"
+        note={liveJoin.max ? `Most joined in ${yr(months[liveJoin.i])}: ${liveJoin.max} ${liveJoin.max === 1 ? 'person' : 'people'}.` : 'Nobody new joined after the start of the year.'} />
+      <AnCard eyebrow="Claims · by month" title={fmt(clmV.reduce((t, v) => t + v, 0))} chip={<span className="chip">claims intimated</span>}
+        seg={<AnSeg label="Claim type" value={af.type} onChange={type => setAf(x => ({...x, type}))} options={[['', 'All'], ['Pre-auth', 'Pre-auth'], ['Reimbursement', 'Reimbursement']]} />}
+        labels={months} values={clmV} int axis={ax} tt={i => yr(months[i])} unit={fmt} what="Claims intimated"
+        note={clmV.some(Boolean) ? `Busiest month: ${yr(months[clmV.lastIndexOf(Math.max(...clmV))])}, ${Math.max(...clmV)} claims.` : 'No claims in this period.'} />
     </div>
 
-    <div className="cc-row3">
-      <Card eyebrow="Claims · by type of care" title="What the claims were for">
-        <HBars format={v => 'PKR ' + sh(v)} items={CARE.map(([n]) => { const a = L.filter(c => c.care === n); return [n, sum(a.filter(isDec), 'appr'), '', fmt(a.length)]; }).sort((a, b) => b[1] - a[1])} />
-      </Card>
-      <Card eyebrow="Premium · by policy year" title="Premium vs claims paid" actions={<Legend items={[['Premium', 'var(--st-proc)'], ['Claims paid', 'var(--st-paid)']]} />}>
-        <Combo fill label="Premium against claims paid, by policy year" labels={PYEARS} axis={ax} title={yTitle}
-          lines={[{color: 'var(--st-proc)', values: pv}, {color: 'var(--st-paid)', values: pd}]}
-          rows={i => [['var(--st-proc)', 'Premium' + (f.plan ? ', plan ' + f.plan : ''), 'PKR ' + fmt(pv[i])], ['var(--st-paid)', 'Claims paid', 'PKR ' + fmt(pd[i])], ['', 'Paid out of premium', pct(pd[i], pv[i])]]} />
-      </Card>
-      <Card eyebrow="Claims · by patient age and gender" title="Approved amount by age group" actions={<Legend items={GEN.map(g => [g[0], g[1]])} />}>
-        <Combo fill group label="Approved amount by age group and gender" labels={S.DBANDS} axis={ax} title={i => 'Age ' + S.DBANDS[i]}
-          bars={GEN.map((g, j) => ({color: g[1], values: ages[j].map(a => sum(a, 'appr'))}))}
-          rows={i => GEN.map((g, j) => [g[1], g[0], `PKR ${fmt(sum(ages[j][i], 'appr'))} · ${ages[j][i].length}`])} />
-      </Card>
+    <div className="cc-row3 an-row">
+      <AnShell eyebrow="Premium and claims paid · by year" title={pct(pd2[LY], pv2[LY]) + ' paid'} chip={<span className="chip">this year</span>}
+        seg={<AnSeg label="Policy" value={bf.pol} onChange={pol => setBf(x => ({...x, pol}))} options={[['', 'All'], ...pols.map(p => [p.id, p.short])]} />}
+        note={LY ? `Last policy year, claims paid ${pct(pd2[LY - 1], pv2[LY - 1])} of premium. This year is to date.` : ''}>
+        <Legend items={[['Premium', 'var(--st-proc)'], ['Claims paid', 'var(--st-paid)']]} />
+        <Combo key={'pp' + bf.pol} group height={170} label="Premium against claims paid, by policy year" labels={PYEARS.map(y => 'FY' + y.slice(-2))} axis={ax} title={yTitle}
+          bars={[{color: 'var(--st-proc)', values: pv2}, {color: 'var(--st-paid)', values: pd2}]}
+          rows={i => [['var(--st-proc)', 'Premium' + (f.plan ? ', plan ' + f.plan : ''), 'PKR ' + fmt(pv2[i])], ['var(--st-paid)', 'Claims paid', 'PKR ' + fmt(pd2[i])], ['', 'Paid out of premium', pct(pd2[i], pv2[i])]]} />
+      </AnShell>
+      <AnShell eyebrow="Claims · by patient age and gender" title={ageTop.v ? 'Age ' + S.DBANDS[ageTop.k] : '–'} chip={ageTop.v ? <span className="chip">{GEN[ageTop.j][0]}</span> : null}
+        seg={<AnSeg label="Measure" value={bf.age} onChange={age => setBf(x => ({...x, age}))} options={[['amt', 'Approved amount'], ['n', 'Claims']]} />}
+        note={ageTop.v ? `Highest: ${GEN[ageTop.j][0].toLowerCase()} aged ${S.DBANDS[ageTop.k]}, ${bf.age === 'amt' ? 'PKR ' + sh(ageTop.v) : ageTop.v + ' claims'}.` : 'No decided claims in this period.'}>
+        <Legend items={GEN.map(g => [g[0], g[1]])} />
+        <Combo key={'ag' + bf.age} group int={bf.age === 'n'} height={170} label="Claims by age group and gender" labels={S.DBANDS} axis={bf.age === 'amt' ? ax : String} title={i => 'Age ' + S.DBANDS[i]}
+          bars={GEN.map((g, j) => ({color: g[1], values: ageV[j]}))}
+          rows={i => GEN.map((g, j) => [g[1], g[0], `PKR ${fmt(sum(ages[j][i], 'appr'))} · ${ages[j][i].length} claims`])} />
+      </AnShell>
+      <AnCard eyebrow="Claims per 100 lives · by relation" title={relTop.v + ' per 100'} chip={<span className="chip">{relTop.n}</span>}
+        seg={<AnSeg label="Claim type" value={bf.rel} onChange={rel => setBf(x => ({...x, rel}))} options={[['', 'All'], ['Pre-auth', 'Pre-auth'], ['Reimbursement', 'Reimbursement']]} />}
+        labels={REL.map(r => r[0])} values={relV} int axis={String} tt={i => REL[i][0]} unit={v => v + ' per 100 lives'} what="Claims"
+        note={`${relTop.n} claim most often: ${relTop.v} claims for every 100 lives covered.`} />
     </div>
 
-    <div className="cc-row3">
-      <Card eyebrow="Providers · by amount" title="Top 5 providers">
-        {ht > 0 && <div className="cc-stack tight"><div className="cc-bar" role="img" aria-label={`Panel ${panel}%, non-panel ${100 - panel}%`}><span style={{width: panel + '%', background: 'var(--series-b)'}} /><span style={{width: 100 - panel + '%', background: 'var(--warn)'}} /></div>
+    <div className="cc-row3 an-row">
+      <AnShell eyebrow="Claims · by type of care" title={bf.care === 'amt' ? 'PKR ' + sh(careTot) : fmt(careTot)} chip={<span className="chip">{bf.care === 'amt' ? 'approved' : 'claims'}</span>}
+        seg={<AnSeg label="Measure" value={bf.care} onChange={care => setBf(x => ({...x, care}))} options={[['amt', 'Approved amount'], ['n', 'Claims']]} />}
+        note={careI[0] && careI[0][1] ? `${careI[0][0]}: ${pct(careI[0][1], careTot)} of the ${bf.care === 'amt' ? 'approved amount' : 'claims'}.` : ''}>
+        <HBars key={'cr' + bf.care} format={bf.care === 'amt' ? v => 'PKR ' + sh(v) : v => v + (v === 1 ? ' claim' : ' claims')} items={careI} />
+      </AnShell>
+      <AnShell eyebrow="Providers · top 5" title={ht ? panel + '%' : '–'} chip={<span className="chip">at panel hospitals</span>}
+        seg={<AnSeg label="Measure" value={bf.prov} onChange={prov => setBf(x => ({...x, prov}))} options={[['amt', 'Approved amount'], ['n', 'Claims']]} />}
+        note={provI[0] ? `Top provider: ${provI[0][0]}, ${bf.prov === 'amt' ? 'PKR ' + sh(provI[0][1]) : provI[0][1] + ' claims'}.` : ''}>
+        {ht > 0 && <div className="an-split"><div className="cc-bar" role="img" aria-label={`Panel ${panel}%, non-panel ${100 - panel}%`}><span style={{width: panel + '%', background: 'var(--series-b)'}} /><span style={{width: 100 - panel + '%', background: 'var(--warn)'}} /></div>
           <Legend items={[[`Panel ${panel}%`, 'var(--series-b)'], [`Non-panel ${100 - panel}%`, 'var(--warn)']]} /></div>}
-        <HBars format={v => 'PKR ' + sh(v)} items={HOSP.map(h => { const a = dec.filter(c => c.hosp === h); return [h === 'Non-panel clinic' ? 'Non-panel hospitals and clinics' : h, sum(a, 'appr'), h === 'Non-panel clinic' ? 'var(--warn)' : '', fmt(a.length)]; }).sort((a, b) => b[1] - a[1]).slice(0, 5)} />
-      </Card>
-      <Card eyebrow="Employees · by number of claims" title="Top 5 employees by claims" sub="Claims for the employee and their family">
-        <HBars format={v => v + (v === 1 ? ' claim' : ' claims')} onPick={i => go('#/person/' + top[i].id)} items={top.map(x => [`${empOf(x.id).name} · ${x.id}`, x.n, '', 'PKR ' + sh(x.amt) + ' approved'])} />
-      </Card>
-      <Card eyebrow="Claims · per 100 lives · by relation" title="How often each group claims">
-        <HBars format={v => v + ' per 100'} items={[['Employees', ['Self']], ['Spouses', ['Spouse']], ['Children', ['Son', 'Daughter']], ['Parents', ['Father', 'Mother']]].map(([n, r]) => {
-          const lv = lives.filter(x => r.includes(x.rel)).length, cl = L.filter(c => r.includes(c.rel)).length; return [n, lv ? Math.round(cl / lv * 100) : 0, '', `${fmt(cl)} claims, ${fmt(lv)} lives`]; })} />
-      </Card>
+        <HBars key={'pv' + bf.prov} format={bf.prov === 'amt' ? v => 'PKR ' + sh(v) : v => v + (v === 1 ? ' claim' : ' claims')} items={provI} />
+      </AnShell>
+      <AnShell eyebrow="Employees · top 5" title={fmt(empN)} chip={<span className="chip">employees claimed</span>}
+        seg={<AnSeg label="Rank by" value={bf.emp} onChange={emp => setBf(x => ({...x, emp}))} options={[['n', 'Claims'], ['amt', 'Approved amount']]} />}
+        note={topE[0] ? `${empOf(topE[0].id).name} leads, with ${bf.emp === 'n' ? topE[0].n + ' claims' : 'PKR ' + sh(topE[0].amt) + ' approved'} for the family.` : ''}>
+        <HBars key={'em' + bf.emp} format={bf.emp === 'n' ? v => v + (v === 1 ? ' claim' : ' claims') : v => 'PKR ' + sh(v)} onPick={i => go('#/person/' + topE[i].id)}
+          items={topE.map(x => [`${empOf(x.id).name} · ${x.id}`, bf.emp === 'n' ? x.n : x.amt, '', ''])} />
+      </AnShell>
     </div>
 
     <div className="home-split">
-      <Card flush title="Policy-wise claims" eyebrow="Claims · by policy" sub="Select a policy to see its claims">
+      <Card flush className="pw-card" title="Policy-wise claims" eyebrow="Claims · by policy" sub="Select a policy to see its claims">
         <Table heads={['Policy', '#Claims', '#Pre-auth', '#Reimb.', '#Rejected', '#Approved (PKR)', '#Paid (PKR)']}>
           {pols.map(p => { const a = L.filter(c => c.pol === p.id); return <Row key={p.id} href={'#/claims?pol=' + p.id}>
-            <td className="strong"><a href={'#/claims?pol=' + p.id}>{p.short}</a></td><td className="num">{a.length}</td><td className="num">{a.filter(c => c.type === 'Pre-auth').length}</td><td className="num">{a.filter(c => c.type === 'Reimbursement').length}</td><td className="num">{a.filter(c => c.st === 'Rejected').length}</td><td className="num">{fmt(sum(a.filter(isDec), 'appr'))}</td><td className="num">{fmt(sum(a, 'paid'))}</td></Row>; })}
+            <td className="strong"><a href={'#/claims?pol=' + p.id}><i className="key-dot" style={{background: `var(--pol-${p.id})`}} />{p.short}</a></td><td className="num">{a.length}</td><td className="num">{a.filter(c => c.type === 'Pre-auth').length}</td><td className="num">{a.filter(c => c.type === 'Reimbursement').length}</td><td className="num">{a.filter(c => c.st === 'Rejected').length}</td><td className="num">{fmt(sum(a.filter(isDec), 'appr'))}</td><td className="num strong">{fmt(sum(a, 'paid'))}</td>
+          </Row>; })}
+          <tr className="pw-total"><td>Total</td><td className="num">{L.length}</td><td className="num">{L.filter(c => c.type === 'Pre-auth').length}</td><td className="num">{L.filter(c => c.type === 'Reimbursement').length}</td><td className="num">{L.filter(c => c.st === 'Rejected').length}</td><td className="num">{fmt(sum(dec, 'appr'))}</td><td className="num">{fmt(sum(L, 'paid'))}</td></tr>
         </Table>
+        <div className="pw-share"><span className="cc-label">Share of the approved amount</span>
+          <div className="cc-bar cc-bar--lg" role="img" aria-label={pols.map(p => `${p.short} ${pct(sum(dec.filter(c => c.pol === p.id), 'appr'), sum(dec, 'appr'))}`).join(', ')}>{pols.map(p => <span key={p.id} style={{width: (sum(dec, 'appr') ? sum(dec.filter(c => c.pol === p.id), 'appr') / sum(dec, 'appr') * 100 : 0) + '%', background: `var(--pol-${p.id})`}} />)}</div>
+          <Legend items={pols.map(p => [`${p.short} ${pct(sum(dec.filter(c => c.pol === p.id), 'appr'), sum(dec, 'appr'))}`, `var(--pol-${p.id})`])} /></div>
       </Card>
       <div>
         <Card eyebrow="Endorsements · by type and status" title="Endorsements sent" actions={<a className="cc-btn cc-btn--secondary cc-btn--sm" href="#/requests?sec=endorse">All endorsements</a>}>
