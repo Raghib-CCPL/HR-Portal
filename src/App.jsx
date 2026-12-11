@@ -15,13 +15,14 @@ import Endorsement from './pages/Endorsement.jsx';
 import Revision from './pages/Revision.jsx';
 import Wellbeing from './pages/Wellbeing.jsx';
 import Downloads from './pages/Downloads.jsx';
+import Reports from './pages/Reports.jsx';
 
 /* hash view -> [page, the menu entry it belongs to] */
 const ROUTES = {
   overview: [Home, 'overview'], claims: [Claims, 'claims'], claim: [ClaimDetail, 'claims'],
   insured: [Employees, 'insured'], person: [Profile, 'insured'], member: [Profile, 'insured'],
   policy: [Policy, 'policy'], requests: [Requests, 'requests'], endorsement: [Endorsement, 'requests'], benefit: [Revision, 'requests'],
-  wellbeing: [Wellbeing, 'wellbeing'], downloads: [Downloads, 'downloads'],
+  wellbeing: [Wellbeing, 'wellbeing'], downloads: [Downloads, 'downloads'], reports: [Reports, 'reports'],
 };
 
 export default function App() {

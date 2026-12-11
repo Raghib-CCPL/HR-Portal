@@ -797,3 +797,13 @@ svg.dlm__kind .fi-text { fill: #fff; font: 800 8.2px/1 var(--font-sans); letter-
 .dlf-file:hover .dlf-file__btn { background: var(--accent); color: #fff; }
 @media (max-width: 520px) { .dlf-files { grid-template-columns: minmax(0, 1fr); } .dlf-file__d { display: none; } }
 @media (prefers-reduced-motion: reduce) { .dlf-folder, .dlf-file, .dlf-file__btn { transition: none; } .dlf-folder:hover { transform: none; } }
+
+/* Reports (2026-12-11): key figures and analytics moved off Home; Home links to it */
+.sec-head--first { margin-top: 4px; }
+.to-reports { display: flex; align-items: center; gap: 14px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow-card); color: var(--ink); text-decoration: none; transition: border-color .2s ease; }
+.to-reports:hover { border-color: var(--accent); text-decoration: none; }
+.to-reports > span:nth-child(2) { flex: 1; display: grid; gap: 2px; }
+.to-reports b { font-size: 15px; }
+.to-reports small { font-size: 13px; color: var(--mute); }
+.to-reports__ic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 10%, var(--surface)); color: var(--accent); }
+.to-reports__ic svg, .to-reports .cc-chev { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }

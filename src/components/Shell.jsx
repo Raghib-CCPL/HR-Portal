@@ -6,7 +6,7 @@ import {notifs} from '../data/seed.js';
 import {bump, toast, openList, saved, go} from '../lib/store.js';
 
 const NAV = [
-  ['', [['overview', 'Home', 'home']]],
+  ['', [['overview', 'Home', 'home'], ['reports', 'Reports', 'chart']]],
   ['People', [['insured', 'Employees', 'users'], ['requests', 'Requests', 'swap']]],
   ['Benefits', [['claims', 'Claims', 'claim'], ['policy', 'Policy and benefits', 'shield'], ['wellbeing', 'Wellbeing', 'heart']]],
   ['Resources', [['downloads', 'Downloads', 'download']]],

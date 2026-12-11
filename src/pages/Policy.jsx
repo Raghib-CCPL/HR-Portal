@@ -1,5 +1,4 @@
 import {Card, PageHeader, Table, Row, Seg, Facts, ChipSelect, StatCards, share, DownloadMenu} from '../components/ui.jsx';
-import Icon from '../components/Icon.jsx';
 import * as S from '../data/seed.js';
 import * as R from '../data/requests.js';
 import {useFilters, csv} from '../lib/store.js';

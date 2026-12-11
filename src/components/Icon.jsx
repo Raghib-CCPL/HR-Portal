@@ -31,6 +31,7 @@ const P = {
   lock: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',
   eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6',
   eyeOff: 'M3 3l18 18M10.6 5.1A10.8 10.8 0 0 1 12 5c6 0 10 7 10 7a17.6 17.6 0 0 1-3.2 3.9M6.6 6.6C3.9 8.4 2 12 2 12s4 7 10 7a9.9 9.9 0 0 0 4.4-1M9.9 9.9a3 3 0 0 0 4.2 4.2',
+  chart: 'M4 20V11M10 20V5M16 20v-6M21 20H3',
   building: 'M4 21V5h10v16M14 9h6v12M8 9h2M8 13h2M8 17h2M2 21h20',
 };
 export default function Icon({name, className}) {
