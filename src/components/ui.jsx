@@ -82,7 +82,7 @@ export function DownloadMenu({items, label = 'Download'}) {
   return <div className="dlm" ref={box}>
     <button type="button" ref={btn} className="cc-btn cc-btn--secondary dlm__btn" aria-haspopup="menu" aria-expanded={open} aria-controls={id}
       onClick={() => setOpen(!open)} onKeyDown={e => { if (!open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); setOpen(true); } }}>
-      <Icon name="download" />{label}<Icon name="chevron" className="dlm__chev" /></button>
+      <Icon name="download" /><span className="dlm__label">{label}</span><Icon name="chevron" className="dlm__chev" /></button>
     {open && <div className="fmenu dlm__menu" role="menu" id={id} aria-label={label} onKeyDown={key}>
       {items.map(([l, hint, run, kind]) => <button type="button" role="menuitem" key={l} className="dlm__item" onClick={() => { close(); run(); }}>
         <FileIcon kind={kind} />

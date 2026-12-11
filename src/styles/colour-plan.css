@@ -876,3 +876,35 @@ svg.dlm__kind .fi-text { fill: #fff; font: 800 8.2px/1 var(--font-sans); letter-
 .wb-col > .wb-dx { flex: 1 1 auto; }
 .wb-alert h2, .wb-alert > p { max-width: none; }
 @media (min-width: 1100px) { .wb-alert ol { max-width: none; display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; } }
+
+/* small laptops (761-1280): the four figures stay in one row, the quick actions on one line, a smaller gauge (2026-12-11) */
+@media (min-width: 761px) and (max-width: 1280px) {
+  .r8-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .r8-cards .rcard { flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 14px; }
+  .r8-cards .ring8 { width: 40px; height: 40px; }
+  .r8-cards .ring8 text { font-size: 21px; }
+  .r8-cards .rcard__t { width: 100%; }
+  .qa3 { flex-wrap: nowrap; gap: 8px; }
+  .qa3__main { flex: none; padding-right: 16px; }
+  .qa3__bar { min-width: 0; }
+  .qa3__b { padding: 0 10px; }
+  .qa3__b .qa3__ic { display: none; }
+}
+@media (max-width: 1280px) { .gauge-wrap svg { max-width: 230px; } .gauge-wrap__mid b { font-size: 36px; } }
+/* phones: filter chips keep their own width and share rows; Download is a round icon */
+@media (max-width: 760px) {
+  .r8-bar > .fchip-box { flex: 0 1 auto; }
+  .r8-bar > .fchip-box .fchip { width: auto; }
+  .r8-bar .dlm { margin-left: auto; }
+  .r8-bar .dlm__label, .r8-bar .dlm__chev { display: none; }
+  .r8-bar .dlm__btn { width: 42px; height: 42px; padding: 0; justify-content: center; border-radius: 50%; }
+  .gauge-wrap svg { max-width: 200px; }
+  .gauge-wrap__mid b { font-size: 32px; }
+  .gauge-ends { max-width: 200px; margin-inline: auto; }
+}
+@media (max-width: 760px) {
+  .r8-bar > * { order: 2; }
+  .r8-bar > :first-child { order: 0; }
+  .r8-bar > .dlm { order: 1; }
+  .r8-bar > .cc-spacer { display: none; }
+}
