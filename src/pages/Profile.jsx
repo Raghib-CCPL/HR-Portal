@@ -1,8 +1,8 @@
 import {useEffect, useState} from 'react';
 import Icon from '../components/Icon.jsx';
-import {Card, PageHeader, Table, Row, Tag, Note, Avatar, Person, Pager} from '../components/ui.jsx';
+import {List, Card, PageHeader, Table, Row, Tag, Note, Avatar, Person, Pager} from '../components/ui.jsx';
 import EndorsementForm from '../forms/EndorsementForm.jsx';
-import {ClaimRows, CLAIM_HEADS} from './Claims.jsx';
+import {ClaimRows} from './Claims.jsx';
 import {personHref} from './Employees.jsx';
 import * as S from '../data/seed.js';
 import * as R from '../data/requests.js';
@@ -92,7 +92,7 @@ export default function Profile({view, arg}) {
     </div>
     <Card flush title="Claims this year" sub={claims.length ? `${first}'s claims. Select one to see its journey.` : `No claims for ${first} this policy year.`}
       actions={claims.length > 0 && <button type="button" className="cc-btn cc-btn--secondary cc-btn--sm" title="Diagnoses are left out" onClick={() => pdf(`One-page claim summary for ${x.name}`)}>One-page summary</button>}>
-      {claims.length > 0 && <><Table heads={CLAIM_HEADS}><ClaimRows list={claims.slice(page * PER, page * PER + PER)} /></Table>
+      {claims.length > 0 && <><List label="Claims">{ClaimRows({list: claims.slice(page * PER, page * PER + PER)})}</List>
         <Pager page={page} per={PER} total={claims.length} onPage={setPage} label={`${claims.length} ${claims.length === 1 ? 'claim' : 'claims'}`} /></>}
     </Card>
     {self && <><RevisionUse e={e} /><FamilyRequests e={e} /></>}

@@ -1,4 +1,5 @@
-import {useEffect, useRef} from 'react';
+import {createContext, useContext, useEffect, useId, useRef, useState} from 'react';
+import {createPortal} from 'react-dom';
 import Icon from './Icon.jsx';
 import {TONE, initials} from '../data/seed.js';
 import {go, ui, closeModal} from '../lib/store.js';
@@ -20,7 +21,19 @@ export function Card({title, sub, eyebrow, actions, flush, className = '', child
   );
 }
 
+/* a top-level page puts its title in the top bar, beside the search (the slot is set by Shell) */
+export const TitleSlot = createContext(null);
+export const HeadTitle = ({title, sub}) => <div className="page-head__text"><h1 className="cc-page-title">{title}</h1>{sub && <p className="cc-sub">{sub}</p>}</div>;
+export function InHeader({children}) {
+  const slot = useContext(TitleSlot);
+  return slot ? createPortal(children, slot) : children;
+}
+
 export function PageHeader({title, sub, crumbs, actions, children}) {
+  if (!crumbs && !children) return <>
+    <InHeader><HeadTitle title={title} sub={sub} /></InHeader>
+    {actions && <header className="page-head page-head--bar"><div className="page-head__actions">{actions}</div></header>}
+  </>;
   return (
     <header className="page-head">
       {crumbs && <nav className="cc-crumbs" aria-label="Breadcrumb">{crumbs.map(([label, href], i) => <span key={i}>{href ? <a href={href}>{label}</a> : <span aria-current="page">{label}</span>}{i < crumbs.length - 1 && ' /'}</span>)}</nav>}
@@ -46,7 +59,7 @@ export function StatCards({items}) {
   );
 }
 
-const CLAIM_TONE = {Paid: 'done', Approved: 'done', Processing: 'moving', 'Documents pending': 'waiting', Intimated: 'moving', Rejected: 'stopped'};
+const CLAIM_TONE = {Paid: 'done', Approved: 'approved', Processing: 'moving', 'Documents pending': 'waiting', Intimated: 'moving', Rejected: 'stopped'};
 export const Tag = ({st, map = CLAIM_TONE}) => <span className={`cc-tag${map[st] ? ' cc-tag--' + TONE[map[st]] : ''}`}>{st}</span>;
 
 export const Note = ({kind, children}) => (
@@ -57,6 +70,23 @@ export const Avatar = ({name, size = 'sm'}) => <span className={`cc-avatar cc-av
 export const Person = ({name, sub}) => (
   <span className="person"><Avatar name={name} /><span className="cc-item__text"><span className="person__name">{name}</span>{sub && <span className="cc-sub">{sub}</span>}</span></span>
 );
+
+/* a clean list like the member portal's My Claims: one white card, rows split by hairlines.
+   The name is the row's link and covers the whole row; other links in the row sit above it. */
+export function List({children, empty = 'Nothing matches these filters.', label}) {
+  const has = Array.isArray(children) ? children.length > 0 : !!children;
+  return <ul className="hl-list" aria-label={label}>{has ? children : <li className="hl-empty">{empty}</li>}</ul>;
+}
+export function ListRow({href, tone, av, name, sub, what, whatSub, amt, amtSub, status, children}) {
+  return <li className={`hl-row${tone ? ' hl-row--' + tone : ''}`}>
+    <span className="hl-av">{av}</span>
+    <span className="hl-who"><a className="hl-link" href={href}>{name}</a>{sub && <small>{sub}</small>}</span>
+    <span className="hl-what"><span className="hl-main">{what}</span>{whatSub && <small>{whatSub}</small>}</span>
+    <span className="hl-amt"><b>{amt}</b>{amtSub && <small>{amtSub}</small>}</span>
+    <span className="hl-foot"><span className="hl-status">{status}</span><span className="hl-go">{children || <Icon name="chevron" />}</span></span>
+  </li>;
+}
+export const ListAvatar = ({name}) => <span className="cc-avatar cc-avatar--md" aria-hidden="true">{initials(name)}</span>;
 
 /* heads: strings; a head starting with "#" is a right-aligned number column */
 export function Table({heads, children, empty = 'Nothing matches these filters.'}) {
@@ -85,6 +115,43 @@ export function Pager({page, per, total, onPage, label}) {
       </div>}
     </div>
   );
+}
+
+/* a chip that opens a styled list (options: strings, or [value, label] pairs). Arrow keys move, Enter picks, Escape closes. */
+export function ChipSelect({label, value, onChange, options, placeholder}) {
+  const opts = options.map(o => Array.isArray(o) ? o : [o, o]);
+  const found = opts.findIndex(o => String(o[0]) === String(value)), none = found < 0 && placeholder;
+  const at = Math.max(0, found);
+  const [open, setOpen] = useState(false), [hi, setHi] = useState(at);
+  const box = useRef(null), btn = useRef(null), id = useId();
+  useEffect(() => {
+    if (!open) return;
+    const off = e => { if (!box.current?.contains(e.target)) setOpen(false); };
+    document.addEventListener('pointerdown', off); return () => document.removeEventListener('pointerdown', off);
+  }, [open]);
+  useEffect(() => { if (open) box.current?.querySelector('.is-hi')?.scrollIntoView({block: 'nearest'}); }, [open, hi]);
+  const show = () => { setHi(at); setOpen(true); };
+  const pick = i => { setOpen(false); btn.current?.focus(); if (i !== found) onChange(opts[i][0]); };
+  const key = e => {
+    if (!open) { if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) { e.preventDefault(); show(); } return; }
+    if (e.key === 'ArrowDown') { e.preventDefault(); setHi(h => Math.min(opts.length - 1, h + 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setHi(h => Math.max(0, h - 1)); }
+    else if (e.key === 'Home') { e.preventDefault(); setHi(0); }
+    else if (e.key === 'End') { e.preventDefault(); setHi(opts.length - 1); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(hi); }
+    else if (e.key === 'Escape') { e.preventDefault(); setOpen(false); }
+    else if (e.key === 'Tab') setOpen(false);
+  };
+  return <div className="fchip-box" ref={box}>
+    <button type="button" ref={btn} className={`fchip${placeholder && !none ? ' fchip--on' : ''}`} aria-haspopup="listbox" aria-expanded={open} aria-controls={id}
+      aria-activedescendant={open ? `${id}-${hi}` : undefined} aria-label={none ? label : `${label}: ${opts[at][1]}`} onClick={() => (open ? setOpen(false) : show())} onKeyDown={key}>
+      {!none && !placeholder && <span>{label}</span>}<b>{none ? placeholder : opts[at][1]}</b><Icon name="chevron" className="fchip__chev" />
+    </button>
+    {open && <ul className="fmenu" role="listbox" id={id} aria-label={label}>
+      {opts.map(([v, l], i) => <li key={v} id={`${id}-${i}`} role="option" aria-selected={i === found} className={i === hi ? 'is-hi' : undefined}
+        onPointerEnter={() => setHi(i)} onClick={() => pick(i)}><span>{l}</span>{i === found && <Icon name="check" />}</li>)}
+    </ul>}
+  </div>;
 }
 
 /* options: strings, or [value, label] pairs */

@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Card, PageHeader, Table, Row, Select, Person, Pager, QueryLine, StatCards} from '../components/ui.jsx';
+import {Card, PageHeader, List, ListRow, ListAvatar, Select, Pager, QueryLine, StatCards} from '../components/ui.jsx';
 import EndorsementForm from '../forms/EndorsementForm.jsx';
 import Icon from '../components/Icon.jsx';
 import * as S from '../data/seed.js';
@@ -37,20 +37,24 @@ export default function Employees({query}) {
       {label: 'Family members', value: S.fmt(S.MEMBERS.length - S.EMP.length), note: 'Spouses, children and parents', icon: 'heart'},
       {label: 'Families near their yearly limit', value: S.EMP.filter(e => S.famPct(e) >= .9).length, note: 'Over 90% of a limit used', icon: 'alert', tone: 'warn', href: '#/insured?near=1'},
     ]} />
-    <div className="cc-filters" role="group" aria-label="Employee filters">
-      <div className="cc-filters__main">
-        <Select aria-label="Policy" value={f.pol} onChange={pol => set({pol})} options={[['', 'All policies'], ...S.POL.map(p => [p.id, p.name])]} />
-        <Select aria-label="Plan" value={f.plan} onChange={plan => set({plan})} options={[['', 'All plans'], ['A', 'Plan A'], ['B', 'Plan B'], ['C', 'Plan C']]} />
-      </div>
+    <div className="utabs" role="group" aria-label="Show">
+      <button type="button" aria-pressed={f.show !== 'near'} onClick={() => set({show: 'all', page: 0})}>Everyone<em>{S.EMP.length}</em></button>
+      <button type="button" aria-pressed={f.show === 'near'} onClick={() => set({show: 'near', page: 0})}>Near their yearly limit<em>{S.EMP.filter(e => S.famPct(e) >= .9).length}</em></button>
     </div>
     <QueryLine q={f.q} onClear={() => set({q: ''})} />
     <Card flush>
-      <Table heads={['Employee', 'Designation', 'Plan', 'Member code', 'Health card no.', 'Covered from', '#Dependents', '#Claims']} empty="Nobody matches these filters.">
-        {list.slice(page * PER, page * PER + PER).map(x => { const self = x.rel === 'Self'; return <Row key={x.code} href={personHref(x)}>
-          <td><a href={personHref(x)} className="plain"><Person name={x.name} sub={self ? 'ID ' + x.e.id : `${x.rel} of ${x.e.name} · ID ${x.e.id}`} /></a></td>
-          <td>{self ? x.e.desig : <span className="cc-sub">Family member</span>}</td><td><span className="cc-tag cc-tag--info">Plan {x.e.plan}</span></td><td className="m">{x.code}</td><td className="m">{x.card}</td><td>{x.e.from}</td>
-          <td className="num">{self ? x.e.members.length - 1 : '–'}</td><td className="num">{S.claimsOfMember(x).length}</td></Row>; })}
-      </Table>
+      <div className="table-tools" role="group" aria-label="Employee filters">
+        <Select aria-label="Policy" value={f.pol} onChange={pol => set({pol})} options={[['', 'All policies'], ...S.POL.map(p => [p.id, p.name])]} />
+        <Select aria-label="Plan" value={f.plan} onChange={plan => set({plan})} options={[['', 'All plans'], ['A', 'Plan A'], ['B', 'Plan B'], ['C', 'Plan C']]} />
+      </div>
+      <List label="Employees" empty="Nobody matches these filters.">
+        {list.slice(page * PER, page * PER + PER).map(x => { const self = x.rel === 'Self', deps = x.e.members.length - 1, n = S.claimsOfMember(x).length, near = self && S.famPct(x.e) >= .9;
+          return <ListRow key={x.code} href={personHref(x)} tone={near ? 'warn' : ''} av={<ListAvatar name={x.name} />} name={x.name}
+            sub={self ? 'ID ' + x.e.id : `${x.rel} of ${x.e.name} · ID ${x.e.id}`}
+            what={self ? x.e.desig : 'Family member'} whatSub={`${x.code} · ${x.card} · from ${x.e.from}`}
+            amt={`${n} ${n === 1 ? 'claim' : 'claims'}`} amtSub={self ? (near ? `${Math.round(S.famPct(x.e) * 100)}% of a family limit used` : `${deps} ${deps === 1 ? 'dependent' : 'dependents'}`) : 'this policy year'}
+            status={<span className="cc-tag">Plan {x.e.plan}</span>} />; })}
+      </List>
       <Pager page={page} per={PER} total={list.length} onPage={p => set({page: p})}
         label={<>{emps} {emps === 1 ? 'employee' : 'employees'}{family > 0 && `, ${family} family ${family === 1 ? 'member' : 'members'}`}{f.show === 'near' && <> · families near their yearly limit · <button type="button" className="link-btn" onClick={() => set({show: 'all'})}>Show all</button></>}</>} />
     </Card>

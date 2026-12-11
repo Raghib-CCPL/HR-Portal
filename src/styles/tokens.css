@@ -1,19 +1,21 @@
-/* CCPL ERP design tokens, transcribed from CCPL_ERP_Design_System.pdf (pages 6 to 12).
+/* CCPL ERP design tokens, transcribed from CCPL_ERP_Design_System.pdf (pages 6 to 12), in the look of the CrescentCare
+   member portal (2026-12-11): Instrument Sans for everything (figures in tabular digits, no typewriter font), solid
+   blue main buttons, a white floating side menu, and the member portal's charcoal dark mode.
    Light by default; dark under [data-theme="dark"]. Never use a literal colour in a screen: add a token here. */
 :root {
   --font-sans: "Instrument Sans Variable", "Instrument Sans", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-mono: "Instrument Sans Variable", "Instrument Sans", system-ui, sans-serif; /* figures use tabular digits instead */
 
   /* ground and surfaces */
   --bg: #f3f6fb; --hero: #e7eff9; --hero-dots: rgba(45,111,200,.11); --hero-line: rgba(18,26,38,.08);
   --surface: #ffffff; --surface-2: #f5f8fc; --line: #dde6f2; --hair: #edf2f8;
-  --panel: rgba(255,255,255,.8); --panel-line: #d3e1f2; --field: rgba(255,255,255,.9); --field-line: #8a9bb0;
+  --panel: rgba(255,255,255,.8); --panel-line: #d3e1f2; --field: #ffffff; --field-line: #cfd9e6;
   /* text */
   --ink: #121a26; --body: #434c58; --mute: #5b6573;
   /* accent: the one mid blue */
   --accent: #2d6fc8; --accent-ink: #2d6fc8; --on-accent: #ffffff;
   --soft: #cfe4fb; --soft-line: #93b4dc; --on-soft: #121a26;
-  --sky: #93b4dc; --sky-2: #c9dff7; --bar-dim: #c9dff7; --track: #eaf1f9;
+  --sky: #93b4dc; --sky-2: #c9dff7; --bar-dim: #d5dce6; --track: #eaf1f9;
   /* teal: claims */
   --teal: #0e6e7a; --teal-soft: #e3f3f5; --teal-ink: #0a5560; --on-teal: #ffffff;
   /* state triads: mark, tint, text on the tint */
@@ -29,7 +31,9 @@
   --tm1: #0e6e7a; --tm2: #5aa7b1; --tm3: #8cc6cd; --tm4: #b5dde2; --tm5: #d3ecef; --tm6: #e3f3f5;
   --tm-t1: #ffffff; --tm-t2: #121a26; --tm-t3: #121a26;
   /* dashboard series: one colour per meaning, used by every chart, legend and tooltip (aliases resolve per theme) */
-  --st-paid: var(--series-b); --st-appr: var(--accent); --st-proc: #7187a6; --st-docs: var(--warn); --st-rej: var(--danger);
+  /* status colours, the same on every page: green paid, teal approved, slate being processed, amber waiting, red rejected */
+  --st-paid: var(--success); --st-appr: var(--series-b); --st-proc: #7a879c; --st-docs: var(--warn); --st-rej: var(--danger);
+  --slate-soft: #eef1f5; --slate-ink: #46526a; --neutral-icon: #f1f4f8;
   --pol-fam: var(--series-a); --pol-par: var(--warn); --pol-opd: var(--series-b);
   --g-men: var(--series-a); --g-women: var(--series-b); --g-other: var(--mute);
   --age1: #2d6fc8; --age2: #93b4dc; --age3: #e0a768; --age4: #b45f1a; --age5: #b0322b;
@@ -37,48 +41,56 @@
   --zone-ok: #eaf1f9; --zone-w: #fdf1e4; --zone-d: #f9e8e7; --marker: #121a26; --dot-ring: #ffffff;
   --ai-bg: #0a5560; --ai-line: rgba(10,85,96,0); --badge: #b0322b; --on-badge: #ffffff;
 
-  /* added for the HR portal: the navy side menu and sign-in panel */
-  --nav-bg: #121a26; --nav-ink: #c2cad5; --nav-mute: #95a1b2; --nav-strong: #f2f6fb; --nav-hover: rgba(255,255,255,.09); --logo-chip: #ffffff;
+  /* the side menu: a white card, quiet grey-blue items, the open page a solid blue pill (as in the member portal) */
+  --nav-bg: var(--surface); --nav-ink: var(--mute); --nav-mute: var(--mute); --nav-strong: var(--ink); --nav-hover: rgba(45,111,200,.08); --logo-chip: transparent;
+  --accent-hover: #2560b0;
 
   /* spacing */
   --space-gutter: 28px; --space-section: 28px; --space-row: 24px; --space-card: 22px;
   --space-panel: 18px; --space-tile: 14px; --space-inline: 8px; --space-dot-grid: 22px;
   /* radius */
-  --radius-card: 18px; --radius-tile: 14px; --radius-stat: 12px; --radius-control: 10px; --radius-swatch: 3px; --radius-pill: 999px;
+  --radius-card: 18px; --radius-tile: 14px; --radius-stat: 12px; --radius-control: 10px; --radius-nav: 12px; --radius-menu: 22px; --radius-swatch: 3px; --radius-pill: 999px;
   /* shadow */
-  --shadow-card: 0 1px 2px rgba(18,26,38,.04), 0 12px 32px -18px rgba(18,26,38,.18);
-  --shadow-hover: 0 1px 2px rgba(18,26,38,.04), 0 22px 44px -20px rgba(18,26,38,.28);
+  --shadow-card: 0 1px 2px rgba(18,26,38,.04), 0 8px 24px -16px rgba(18,26,38,.14);
+  --shadow-hover: 0 2px 4px rgba(18,26,38,.05), 0 16px 32px -18px rgba(18,26,38,.22);
+  --shadow-menu: 0 1px 2px rgba(18,26,38,.04), 0 16px 36px -18px rgba(27,43,76,.22);
+  --shadow-popover: 0 24px 48px -24px rgba(18,26,38,.32), 0 4px 12px -6px rgba(18,26,38,.1);
   --shadow-ribbon: 0 24px 48px -28px rgba(18,26,38,.4);
   --shadow-panel: 0 14px 34px -22px rgba(29,61,110,.45);
-  --watermark-opacity: .08;
+  --watermark-opacity: .06;
 }
 [data-theme="dark"] {
-  --bg: #0d141f; --hero: #070c14; --hero-dots: rgba(255,255,255,.05); --hero-line: rgba(255,255,255,.07);
-  --surface: #121a26; --surface-2: #172131; --line: #222e40; --hair: #1b2635;
-  --panel: rgba(255,255,255,.04); --panel-line: rgba(255,255,255,.09); --field: rgba(255,255,255,.05); --field-line: rgba(255,255,255,.22);
-  --ink: #f2f6fb; --body: #c2cad5; --mute: #95a1b2;
-  --accent: #5b9cf0; --accent-ink: #8ab9f5; --on-accent: #08111d;
-  --sky: #47689a; --sky-2: #24364f; --bar-dim: #2c4566; --track: #1c2838;
+  /* the member portal's dark mode: charcoal greys with no blue in them, white headings, nearly invisible borders,
+     a calm blue for buttons (#2f5dc2) and a lighter one for links and icons (#6f9eef) */
+  --bg: #121418; --hero: #1b1e25; --hero-dots: rgba(255,255,255,.04); --hero-line: rgba(255,255,255,.06);
+  --surface: #1b1e25; --surface-2: #23272f; --line: rgba(255,255,255,.12); --hair: rgba(255,255,255,.08);
+  --panel: rgba(255,255,255,.03); --panel-line: rgba(255,255,255,.1); --field: #23272f; --field-line: rgba(255,255,255,.18);
+  --ink: #ffffff; --body: #d6d8de; --mute: #9aa0ab;
+  --accent: #2f5dc2; --accent-ink: #6f9eef; --on-accent: #ffffff; --accent-hover: #3a6bd4;
+  --soft: color-mix(in srgb, #2f5dc2 22%, #1b1e25); --soft-line: color-mix(in srgb, #2f5dc2 45%, #1b1e25); --on-soft: #cbe9fd;
+  --sky: #6f9eef; --sky-2: color-mix(in srgb, #2f5dc2 18%, #1b1e25); --bar-dim: #3d434e; --track: #2a2e37;
   --teal: #3fb3bf; --teal-soft: rgba(63,179,191,.14); --teal-ink: #86d6de; --on-teal: #04161a;
   --success: #3fbf83; --success-soft: rgba(63,191,131,.14); --success-ink: #86dfb2;
   --warn: #e8944f; --warn-soft: rgba(232,148,79,.14); --warn-ink: #f4b47f;
   --danger: #ef6a5f; --danger-soft: rgba(239,106,95,.14); --danger-ink: #f7a39a; --on-danger: #1a0605;
-  --grey: #5f6b7d; --focus: #8ab9f5; --tip: #03060a;
-  --series-a: #cfe4fb; --series-b: #5fbcc6; --glow-a: rgba(207,228,251,.55); --glow-b: rgba(95,188,198,.5); --spark-dim: rgba(147,180,220,.45);
-  --r1: #cfe4fb; --r2: #93b4dc; --r3: #7aa9ea; --r4: #5b8fd6; --r5: #4474b6; --r6: #355d93;
+  --grey: #6b717c; --focus: #6f9eef; --tip: #2a2e37; --on-tip: #ffffff;
+  --series-a: #6f9eef; --series-b: #5fbcc6; --glow-a: rgba(111,158,239,.45); --glow-b: rgba(95,188,198,.45); --spark-dim: rgba(111,158,239,.35);
+  --r1: #a9c6f5; --r2: #85adf0; --r3: #6f9eef; --r4: #4f7fd6; --r5: #3b65b4; --r6: #2c4d8a;
   --tm1: #5cc4cf; --tm2: #3a9ea9; --tm3: #1f6f78; --tm4: #1a5a62; --tm5: #164a51; --tm6: #133d44;
   --tm-t1: #04161a; --tm-t2: #04161a; --tm-t3: #e6f6f8;
-  --st-proc: #8fa3bf;
-  --age1: #5b9cf0; --age2: #47689a; --age3: #a8743f; --age4: #e8944f; --age5: #ef6a5f;
+  --st-proc: #8f98a6; --slate-soft: rgba(255,255,255,.07); --slate-ink: #c3c8d1; --neutral-icon: #23272f;
+  --age1: #6f9eef; --age2: #4f7fd6; --age3: #a8743f; --age4: #e8944f; --age5: #ef6a5f;
   --gauge-track: rgba(255,255,255,.12); --zone-warn: rgba(232,148,79,.6); --zone-danger: rgba(239,106,95,.65);
-  --zone-ok: #1a2636; --zone-w: rgba(232,148,79,.13); --zone-d: rgba(239,106,95,.14); --marker: #f2f6fb; --dot-ring: #121a26;
-  --ai-bg: #0f3a41; --ai-line: rgba(95,188,198,.25);
-  --shadow-card: inset 0 1px 0 rgba(255,255,255,.03), 0 16px 40px -24px rgba(0,0,0,.7);
-  --shadow-hover: inset 0 1px 0 rgba(255,255,255,.04), 0 26px 50px -24px rgba(0,0,0,.85);
+  --zone-ok: #23272f; --zone-w: rgba(232,148,79,.13); --zone-d: rgba(239,106,95,.14); --marker: #ffffff; --dot-ring: #1b1e25;
+  --ai-bg: #0f3a41; --ai-line: rgba(95,188,198,.25); --badge: #b0322b;
+  --nav-hover: rgba(255,255,255,.06);
+  --shadow-card: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px -16px rgba(0,0,0,.6);
+  --shadow-hover: 0 2px 4px rgba(0,0,0,.35), 0 16px 32px -18px rgba(0,0,0,.75);
+  --shadow-menu: 0 16px 36px -18px rgba(0,0,0,.7);
+  --shadow-popover: 0 24px 48px -20px rgba(0,0,0,.85), 0 4px 12px -6px rgba(0,0,0,.5);
   --shadow-ribbon: 0 24px 48px -24px rgba(0,0,0,.8);
   --shadow-panel: none;
-  --scrim: rgba(0,0,0,.6);
-  --watermark-opacity: .1;
-  --nav-bg: #070c14;
+  --scrim: rgba(6,7,9,.66);
+  --watermark-opacity: .05;
   color-scheme: dark;
 }
