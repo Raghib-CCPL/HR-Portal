@@ -45,15 +45,63 @@ export function PageHeader({title, sub, crumbs, actions, children}) {
   );
 }
 
-export function StatCards({items}) {
+/* a Download button that opens a short menu of formats; items are [label, hint, run, kind] with kind 'xls' or 'pdf' */
+export function DownloadMenu({items, label = 'Download'}) {
+  const [open, setOpen] = useState(false);
+  const box = useRef(null), btn = useRef(null), id = useId();
+  useEffect(() => {
+    if (!open) return;
+    const off = e => { if (!box.current?.contains(e.target)) setOpen(false); };
+    document.addEventListener('pointerdown', off);
+    box.current?.querySelector('[role="menuitem"]')?.focus();
+    return () => document.removeEventListener('pointerdown', off);
+  }, [open]);
+  const close = () => { setOpen(false); btn.current?.focus(); };
+  const move = (e, d) => {
+    const all = [...box.current.querySelectorAll('[role="menuitem"]')], i = all.indexOf(document.activeElement);
+    e.preventDefault(); all[(i + d + all.length) % all.length]?.focus();
+  };
+  const key = e => {
+    if (e.key === 'ArrowDown') move(e, 1);
+    else if (e.key === 'ArrowUp') move(e, -1);
+    else if (e.key === 'Home') { e.preventDefault(); box.current.querySelector('[role="menuitem"]')?.focus(); }
+    else if (e.key === 'End') { e.preventDefault(); [...box.current.querySelectorAll('[role="menuitem"]')].pop()?.focus(); }
+    else if (e.key === 'Escape') { e.preventDefault(); close(); }
+    else if (e.key === 'Tab') setOpen(false);
+  };
+  return <div className="dlm" ref={box}>
+    <button type="button" ref={btn} className="cc-btn cc-btn--secondary dlm__btn" aria-haspopup="menu" aria-expanded={open} aria-controls={id}
+      onClick={() => setOpen(!open)} onKeyDown={e => { if (!open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); setOpen(true); } }}>
+      <Icon name="download" />{label}<Icon name="chevron" className="dlm__chev" /></button>
+    {open && <div className="fmenu dlm__menu" role="menu" id={id} aria-label={label} onKeyDown={key}>
+      {items.map(([l, hint, run, kind]) => <button type="button" role="menuitem" key={l} className="dlm__item" onClick={() => { close(); run(); }}>
+        <span className={`dlm__kind dlm__kind--${kind}`} aria-hidden="true">{kind === 'xls' ? 'XLS' : 'PDF'}</span>
+        <span className="dlm__t"><b>{l}</b><small>{hint}</small></span></button>)}
+    </div>}
+  </div>;
+}
+
+/* a ring showing a share, as on Home: tone is blue, teal, green or amber, or color is any colour */
+export function FigRing({value, total, text, tone, color}) {
+  const r = 34, c = 2 * Math.PI * r, p = total ? Math.max(0, Math.min(1, value / total)) : 0;
+  return <svg className={`ring8 ring8--${tone || 'var'}`} style={color ? {'--c': color} : undefined} viewBox="0 0 84 84" aria-hidden="true">
+    <circle className="ring8__track" cx="42" cy="42" r={r} />
+    <circle className="ring8__val" cx="42" cy="42" r={r} strokeDasharray={`${(c * p).toFixed(1)} ${c.toFixed(1)}`} transform="rotate(-90 42 42)" />
+    <text x="42" y="47" textAnchor="middle">{text}</text>
+  </svg>;
+}
+export const share = (v, t) => (t ? Math.round(v / t * 100) : 0) + '%';
+
+/* the figure cards at the top of a page: a ring when the figure is a share of something, else a tinted badge; numbers count up */
+export function StatCards({items, label = 'Summary'}) {
   return (
-    <section className="stat-grid" aria-label="Summary">
-      {items.map(({label, value, note, icon, tone, href}) => {
+    <section className="r8-cards" aria-label={label}>
+      {items.map(({label, value, num, format, note, icon, tone = 'blue', href, ring}) => {
         const body = <>
-          <span className={`stat-icon${tone ? ' stat-icon--' + tone : ''}`}><Icon name={icon} /></span>
-          <span className="stat-body"><span className="cc-label">{label}</span><span className="cc-kpi">{value}</span><span className="cc-sub">{note}</span></span>
+          {ring ? <FigRing tone={tone} {...ring} /> : <span className={`rbadge rbadge--${tone}`} aria-hidden="true"><Icon name={icon} /></span>}
+          <span className="rcard__t"><span className="rcard__l">{label}</span><b>{num != null ? <CountUp value={num} format={format} /> : value}</b><small>{note}</small></span>
         </>;
-        return href ? <a key={label} className="stat" href={href}>{body}</a> : <div key={label} className="stat">{body}</div>;
+        return href ? <a key={label} className="rcard" href={href}>{body}</a> : <div key={label} className="rcard rcard--static">{body}</div>;
       })}
     </section>
   );
@@ -118,7 +166,7 @@ export function Pager({page, per, total, onPage, label}) {
 }
 
 /* a chip that opens a styled list (options: strings, or [value, label] pairs). Arrow keys move, Enter picks, Escape closes. */
-export function ChipSelect({label, value, onChange, options, placeholder}) {
+export function ChipSelect({label, value, onChange, options, placeholder, className}) {
   const opts = options.map(o => Array.isArray(o) ? o : [o, o]);
   const found = opts.findIndex(o => String(o[0]) === String(value)), none = found < 0 && placeholder;
   const at = Math.max(0, found);
@@ -142,7 +190,7 @@ export function ChipSelect({label, value, onChange, options, placeholder}) {
     else if (e.key === 'Escape') { e.preventDefault(); setOpen(false); }
     else if (e.key === 'Tab') setOpen(false);
   };
-  return <div className="fchip-box" ref={box}>
+  return <div className={`fchip-box${className ? ' ' + className : ''}`} ref={box}>
     <button type="button" ref={btn} className={`fchip${placeholder && !none ? ' fchip--on' : ''}`} aria-haspopup="listbox" aria-expanded={open} aria-controls={id}
       aria-activedescendant={open ? `${id}-${hi}` : undefined} aria-label={none ? label : `${label}: ${opts[at][1]}`} onClick={() => (open ? setOpen(false) : show())} onKeyDown={key}>
       {!none && !placeholder && <span>{label}</span>}<b>{none ? placeholder : opts[at][1]}</b><Icon name="chevron" className="fchip__chev" />
@@ -171,6 +219,26 @@ export const Seg = ({label, options, value, onChange}) => (
   <div className="cc-seg" role="group" aria-label={label}>{options.map(([v, l]) => <button type="button" key={v} aria-pressed={value === v} onClick={() => onChange(v)}>{l}</button>)}</div>
 );
 export const QueryLine = ({q, onClear}) => q ? <p className="cc-qline" role="status">Showing results for <b>"{q}"</b><button type="button" className="cc-btn cc-btn--ghost cc-btn--sm" onClick={onClear}>Show all</button></p> : null;
+
+/* a figure that counts up to its value: from 0 on first show, then from the old value when it changes */
+export function CountUp({value, format = String}) {
+  const [shown, setShown] = useState(0), from = useRef(0);
+  useEffect(() => {
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (still) { from.current = value; setShown(value); return; }
+    const start = from.current, t0 = performance.now(), dur = 650;
+    let raf = 0;
+    const step = t => {
+      const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3), v = start + (value - start) * e;
+      from.current = v; setShown(v);
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  const whole = Number.isInteger(value);
+  return <><span aria-hidden="true">{format(whole ? Math.round(shown) : shown)}</span><span className="sr-only">{format(value)}</span></>;
+}
 
 /* native dialog: it traps focus, handles Esc and gives focus back to the trigger */
 function Dialog({title, body, wide}) {

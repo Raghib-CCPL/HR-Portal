@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Card, PageHeader, List, ListRow, ListAvatar, Select, Pager, QueryLine, StatCards} from '../components/ui.jsx';
+import {Card, PageHeader, List, ListRow, ListAvatar, Select, Pager, QueryLine, StatCards, ChipSelect, share, DownloadMenu} from '../components/ui.jsx';
 import EndorsementForm from '../forms/EndorsementForm.jsx';
 import Icon from '../components/Icon.jsx';
 import * as S from '../data/seed.js';
@@ -25,17 +25,17 @@ export default function Employees({query}) {
     csv(FILES[report], [['Member code', 'Name', 'Relation', 'Employee ID', 'Plan', 'Health card no.', 'Covered from', 'Age', 'Family limit used %'], ...L.map(x => [x.code, x.name, x.rel, x.e.id, x.e.plan, x.card, x.e.from, x.age, Math.round(S.famPct(x.e) * 100)])]);
   };
 
+  const nearN = S.EMP.filter(e => S.famPct(e) >= .9).length;
   return <>
     <PageHeader title="Employees" sub="Everyone covered, policy year 1 Apr 2026 to 31 Mar 2027"
-      actions={<><Select aria-label="Insured persons report" value={report} onChange={setReport} options={REPORTS} />
-        <button type="button" className="cc-btn cc-btn--secondary" onClick={excel}>Excel</button>
-        <button type="button" className="cc-btn cc-btn--secondary" onClick={() => pdf(REPORTS.find(r => r[0] === report)[1] + ' report')}>PDF</button>
+      actions={<><ChipSelect className="fchip-box--lg" label="Report" value={report} onChange={setReport} options={REPORTS} />
+        <DownloadMenu items={[['Excel', 'Spreadsheet of this report', excel, 'xls'], ['PDF', 'Ready to print or share', () => pdf(REPORTS.find(r => r[0] === report)[1] + ' report'), 'pdf']]} />
         <button type="button" className="cc-btn cc-btn--primary" onClick={() => openModal('New endorsement', <EndorsementForm />, true)}><Icon name="userPlus" />Add employee</button></>} />
     <StatCards items={[
-      {label: 'Lives covered', value: S.fmt(S.MEMBERS.length), note: 'Across 3 policies', icon: 'shield'},
-      {label: 'Employees', value: S.fmt(S.EMP.length), note: 'On the group policy', icon: 'users'},
-      {label: 'Family members', value: S.fmt(S.MEMBERS.length - S.EMP.length), note: 'Spouses, children and parents', icon: 'heart'},
-      {label: 'Families near their yearly limit', value: S.EMP.filter(e => S.famPct(e) >= .9).length, note: 'Over 90% of a limit used', icon: 'alert', tone: 'warn', href: '#/insured?near=1'},
+      {label: 'Lives covered', num: S.MEMBERS.length, format: S.fmt, note: 'Across 3 policies', icon: 'shield'},
+      {label: 'Employees', num: S.EMP.length, format: S.fmt, ring: {value: S.EMP.length, total: S.MEMBERS.length, text: share(S.EMP.length, S.MEMBERS.length)}, note: 'Share of all lives covered'},
+      {label: 'Family members', num: S.MEMBERS.length - S.EMP.length, format: S.fmt, tone: 'teal', ring: {value: S.MEMBERS.length - S.EMP.length, total: S.MEMBERS.length, text: share(S.MEMBERS.length - S.EMP.length, S.MEMBERS.length)}, note: 'Spouses, children and parents'},
+      {label: 'Families near their yearly limit', num: nearN, tone: 'amber', ring: {value: nearN, total: S.EMP.length, text: `${nearN}/${S.EMP.length}`}, note: 'Over 90% of a limit used', href: '#/insured?near=1'},
     ]} />
     <div className="utabs" role="group" aria-label="Show">
       <button type="button" aria-pressed={f.show !== 'near'} onClick={() => set({show: 'all', page: 0})}>Everyone<em>{S.EMP.length}</em></button>

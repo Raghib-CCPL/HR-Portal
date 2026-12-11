@@ -143,9 +143,10 @@ export function HBars({items, format, onPick}) {
 /* a half-circle of ticks, filled up to pct (0 to 100) */
 export function TickGauge({pct, color, label}) {
   const n = 42, r = 140, cx = 150, cy = 150;
-  return <svg viewBox="0 0 300 158" role="img" aria-label={label}>{Array.from({length: n}, (_, i) => {
+  return <svg key={pct} className="tickg" viewBox="0 0 300 158" role="img" aria-label={label}>{Array.from({length: n}, (_, i) => {
     const a = Math.PI + (i + .5) / n * Math.PI, c = Math.cos(a), s = Math.sin(a), on = (i + .5) / n <= pct / 100;
-    return <line key={i} x1={cx + c * (r - 28)} y1={cy + s * (r - 28)} x2={cx + c * r} y2={cy + s * r} stroke={on ? color : 'var(--track)'} strokeWidth="6" strokeLinecap="round" />;
+    return <line key={i} className={on ? 'tickg__on' : undefined} style={on ? {animationDelay: `${i * 16}ms`} : undefined}
+      x1={cx + c * (r - 28)} y1={cy + s * (r - 28)} x2={cx + c * r} y2={cy + s * r} stroke={on ? color : 'var(--track)'} strokeWidth="6" strokeLinecap="round" />;
   })}</svg>;
 }
 export const Legend = ({items}) => <div className="cc-legend">{items.map(([l, c]) => <span key={l}><i className="cc-key" style={{background: c}} />{l}</span>)}</div>;

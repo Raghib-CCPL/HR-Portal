@@ -1,8 +1,10 @@
-import {Card, PageHeader, Table, Row, Select, Seg, Facts} from '../components/ui.jsx';
+import {Card, PageHeader, Table, Row, Seg, Facts, ChipSelect, StatCards, share} from '../components/ui.jsx';
 import Icon from '../components/Icon.jsx';
 import * as S from '../data/seed.js';
 import * as R from '../data/requests.js';
 import {useFilters} from '../lib/store.js';
+
+const noPkr = n => S.pk(n).replace('PKR ', '');
 
 export default function Policy() {
   const [f, set] = useFilters('policy', {pol: 'fam', plan: 'B'});
@@ -12,11 +14,17 @@ export default function Policy() {
 
   return <>
     <PageHeader title="Policy and benefits" sub="Policy year 1 Apr 2026 to 31 Mar 2027"
-      actions={<><Select aria-label="Policy" value={f.pol} onChange={pol => set({pol})} options={S.POL.map(x => [x.id, `${x.name} · ${x.no}`])} />
+      actions={<><ChipSelect className="fchip-box--lg" label="Policy" value={f.pol} onChange={pol => set({pol})} options={S.POL.map(x => [x.id, `${x.name} · ${x.no}`])} />
         <a className="cc-btn cc-btn--secondary" href="downloads/policy-schedule.pdf" download={`${p.name} policy schedule.pdf`} aria-label={`Download the ${p.name} policy schedule (PDF)`}><Icon name="download" />Policy schedule (PDF)</a></>} />
-    <Card title="Policy details" sub={p.name}>
-      <Facts items={[['Policy number', p.no], ['Your policy reference', d.ref], ['Insurer', 'Sample Insurance Co.'], ['Status', <span key="s" className="cc-tag cc-tag--ok">Active</span>], ['Cover period', '1 Apr 2026 to 31 Mar 2027'], ['Renews on', '1 Apr 2027'],
-        ['Lives covered', <a key="l" href={'#/insured?pol=' + p.id}>{S.fmt(lives.length)}</a>], ['Premium this year', S.pk(p.prem)], ['Plans', '3, by employee grade'], ['Corporate pool', d.pool ? S.pk(d.pool) : 'None']]} />
+    <StatCards label={`${p.name} at a glance`} items={[
+      {label: 'Lives covered', num: lives.length, format: S.fmt, ring: {value: lives.length, total: S.MEMBERS.length, text: share(lives.length, S.MEMBERS.length)}, note: `Of ${S.fmt(S.MEMBERS.length)} across all policies`, href: '#/insured?pol=' + p.id},
+      {label: 'Premium this year (PKR)', num: p.prem, format: noPkr, note: 'Policy year 2026–27', icon: 'money', tone: 'green'},
+      d.pool ? {label: 'Corporate pool left (PKR)', num: d.pool - used - committed, format: noPkr, tone: 'teal', ring: {value: d.pool - used - committed, total: d.pool, text: share(d.pool - used - committed, d.pool)}, note: `Of ${S.pk(d.pool)} for the year`}
+        : {label: 'Corporate pool', value: 'None', note: 'Not part of this policy', icon: 'shield', tone: 'teal'},
+      {label: 'Plans', num: 3, note: 'Placed by employee grade', icon: 'users', tone: 'amber'},
+    ]} />
+    <Card className="facts-3" title="Policy details" sub={p.name}>
+      <Facts items={[['Policy number', p.no], ['Your policy reference', d.ref], ['Insurer', 'Sample Insurance Co.'], ['Status', <span key="s" className="cc-tag cc-tag--ok">Active</span>], ['Cover period', '1 Apr 2026 to 31 Mar 2027'], ['Renews on', '1 Apr 2027']]} />
     </Card>
     <Card flush title="Plans" sub="Employees are placed on a plan by grade; their family gets the same plan. Select a plan to see its benefits.">
       <Table heads={['Plan', 'Grades', '#Employees', '#Lives', '#Main limit (PKR)', 'Room', 'Family covered']}>

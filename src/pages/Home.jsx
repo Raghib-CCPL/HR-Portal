@@ -1,6 +1,6 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import Icon from '../components/Icon.jsx';
-import {Card, Table, Row, Tag, Person, InHeader, ChipSelect} from '../components/ui.jsx';
+import {Card, Table, Row, Tag, Person, InHeader, ChipSelect, CountUp} from '../components/ui.jsx';
 import {Combo, Spark, HBars, Legend, TickGauge} from '../components/charts.jsx';
 import EndorsementForm from '../forms/EndorsementForm.jsx';
 import RevisionForm from '../forms/RevisionForm.jsx';
@@ -91,6 +91,29 @@ function attention() {
 const Arrow = ({href, label}) => <a className="arrow-btn" href={href} aria-label={label}><Icon name="arrowUpRight" /></a>;
 const lower = t => t[0].toLowerCase() + t.slice(1);
 
+/* the dark pill behind the chosen period: measured from the chosen button, so it slides when the period changes */
+function useSegPill(dep) {
+  const seg = useRef(null), pill = useRef(null);
+  useLayoutEffect(() => {
+    const box = seg.current, p = pill.current;
+    if (!box || !p) return;
+    const place = () => {
+      const on = box.querySelector('button[aria-pressed="true"], .fchip--on');
+      if (!on) { p.style.opacity = '0'; return; }
+      const b = on.getBoundingClientRect(), r = box.getBoundingClientRect();
+      p.style.width = b.width + 'px';
+      p.style.transform = `translateX(${b.left - r.left - box.clientLeft + box.scrollLeft}px)`;
+      p.style.opacity = '1';
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(box);
+    document.fonts?.ready.then(place);
+    return () => ro.disconnect();
+  }, [dep]);
+  return [seg, pill];
+}
+
 export default function Home() {
   const [f, set] = useFilters('home', {pol: '', plan: '', period: 'ytd', from: 0, to: MONTHS.length - 1});
   const {first, last, pols, inScope, inPeriod, L, months, byM, isDec, dec, lives} = dashData(f);
@@ -153,12 +176,15 @@ export default function Home() {
   const settled = L.length ? Math.round(paid.length / L.length * 100) : 0;
   const emps = lives.filter(x => x.rel === 'Self').length, paidAmt = sum(paid, 'paid');
   const QUICK = [['mtd', 'Month to date'], ['quarter', 'Quarter'], ['ytd', 'Year to date']], MORE = S.DPERIODS.filter(([v]) => !QUICK.some(q => q[0] === v));
+  const [segRef, pillRef] = useSegPill(f.period);
+  const fkey = [f.period, f.pol, f.plan, f.from, f.to].join('|');
 
   return <>
     <Greeting />
 
     <div className="r8-bar" role="group" aria-label="Filters for the whole page">
-      <div className="r8-seg" role="group" aria-label="Period">
+      <div className="r8-seg" role="group" aria-label="Period" ref={segRef}>
+        <span className="r8-seg__pill" ref={pillRef} aria-hidden="true" />
         {QUICK.map(([v, l]) => <button type="button" key={v} aria-pressed={f.period === v} onClick={() => set({period: v})}>{l}</button>)}
         <FilterChip label="More periods" placeholder="More" value={f.period} onChange={period => set({period})} options={MORE} />
       </div>
@@ -170,13 +196,13 @@ export default function Home() {
 
     <section className="r8-cards" aria-label={`Summary, ${lower(periodLabel(f))}`}>
       <a className="rcard" href="#/insured"><Ring tone="blue" value={emps} total={lives.length} text={pct(emps, lives.length)} />
-        <span className="rcard__t"><span className="rcard__l">Lives covered</span><b>{fmt(lives.length)}</b><small>{fmt(emps)} employees · {fmt(lives.length - emps)} family</small></span></a>
+        <span className="rcard__t"><span className="rcard__l">Lives covered</span><b><CountUp value={lives.length} format={fmt} /></b><small>{fmt(emps)} employees · {fmt(lives.length - emps)} family</small></span></a>
       <a className="rcard" href={dClaims('')}><Ring tone="teal" value={paid.length} total={L.length} text={settled + '%'} />
-        <span className="rcard__t"><span className="rcard__l">Claims intimated</span><b>{fmt(L.length)}</b><small>{settled}% already paid</small></span></a>
+        <span className="rcard__t"><span className="rcard__l">Claims intimated</span><b><CountUp value={L.length} format={fmt} /></b><small>{settled}% already paid</small></span></a>
       <a className="rcard" href={dClaims('st=Paid')}><Ring tone="green" value={paidAmt} total={apprAmt} text={pct(paidAmt, apprAmt)} />
-        <span className="rcard__t"><span className="rcard__l">Paid amount (PKR)</span><b>{sh(paidAmt)}</b><small>{pct(paidAmt, apprAmt)} of {sh(apprAmt)} approved</small></span></a>
+        <span className="rcard__t"><span className="rcard__l">Paid amount (PKR)</span><b><CountUp value={paidAmt} format={sh} /></b><small>{pct(paidAmt, apprAmt)} of {sh(apprAmt)} approved</small></span></a>
       <a className="rcard" href={dClaims('st=Documents pending')}><Ring tone="amber" value={docsL.length} total={openItems} text={`${docsL.length}/${openItems}`} />
-        <span className="rcard__t"><span className="rcard__l">Documents pending</span><b>{docsL.length}</b><small>{docsL.length ? `of ${openItems} open items · oldest ${docsL[0].date}` : 'Nothing waiting'}</small></span></a>
+        <span className="rcard__t"><span className="rcard__l">Documents pending</span><b><CountUp value={docsL.length} /></b><small>{docsL.length ? `of ${openItems} open items · oldest ${docsL[0].date}` : 'Nothing waiting'}</small></span></a>
     </section>
 
     <QuickActions />
@@ -188,14 +214,14 @@ export default function Home() {
         <div className="gauge-ends"><span>0%</span><span>100%</span></div>
       </Card>
       <Card title="Where claims stand" sub={`${fmt(L.length)} claims, by status`}>
-        <div className="cols">{groups.map(([g, v]) => { const on = v ? Math.max(1, Math.round(v / gmax * 14)) : 0;
+        <div className="cols" key={fkey}>{groups.map(([g, v]) => { const on = v ? Math.max(1, Math.round(v / gmax * 14)) : 0;
           return <a key={g[0]} href={dClaims('st=' + g[3])} aria-label={`${g[0]}: ${v} claims`}><b>{v}</b>
-            <span className="cols__stack" aria-hidden="true">{Array.from({length: 14}, (_, k) => <i key={k} style={k < on ? {background: g[1]} : undefined} />)}</span>
+            <span className="cols__stack" aria-hidden="true">{Array.from({length: 14}, (_, k) => <i key={k} style={k < on ? {background: g[1], animationDelay: `${k * 28}ms`} : undefined} className={k < on ? 'is-on' : undefined} />)}</span>
             <span className="cols__l">{g[0]}</span></a>; })}</div>
       </Card>
       {most ? <Card className="urgent">
         <svg viewBox="0 0 80 80" width="76" height="76" aria-hidden="true"><circle cx="40" cy="40" r="32" fill="none" stroke="var(--track)" strokeWidth="7" />
-          <circle cx="40" cy="40" r="32" fill="none" stroke="var(--warn)" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${Math.max(4, most[3] / openItems * 201)} 201`} transform="rotate(-90 40 40)" />
+          <circle className="urgent__val" cx="40" cy="40" r="32" fill="none" stroke="var(--warn)" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${Math.max(4, most[3] / openItems * 201)} 201`} transform="rotate(-90 40 40)" />
           <text x="40" y="47" textAnchor="middle" fontSize="20" fontWeight="600" fill="var(--ink)">{openItems}</text></svg>
         <span className="cc-label">Most urgent of {openItems} open items</span>
         <h3>{most[3]} {lower(most[1])}</h3>

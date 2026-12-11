@@ -20,6 +20,7 @@ export default function Requests({query}) {
   const [f, set] = useFilters('requests', INIT, query && {...INIT, sec: query.get('sec') || 'endorse', st: query.get('st') || ''});
   const ends = f.sec === 'endorse';
   const waitHr = R.BRQ.filter(r => r.st === 'Documents required').length, info = R.ENDS.filter(r => r.st === 'Information needed').length;
+  const sentRev = R.BRQ.filter(r => r.st === 'Sent to insurer').length;
   const open = R.ENDS.filter(r => R.EN_OPEN.includes(r.st)), effect = open.reduce((s, r) => s + (R.premEffect(r) || 0), 0);
   const hit = r => !f.q || r.id.toLowerCase().includes(f.q.toLowerCase());
   const list = (ends ? R.ENDS : R.BRQ).filter(r => hit(r) && (!f.st || r.st === f.st) && (!ends || !f.type || r.type === f.type));
@@ -30,10 +31,10 @@ export default function Requests({query}) {
       actions={<><button type="button" className="cc-btn cc-btn--secondary" onClick={() => (ends ? exportEnds : exportRevisions)(list)}>Excel</button>
         <button type="button" className="cc-btn cc-btn--primary" onClick={create}><Icon name={ends ? 'userPlus' : 'claim'} />{ends ? 'New endorsement' : 'Claim revision request'}</button></>} />
     <StatCards items={[
-      {label: 'Waiting for you', value: waitHr + info, note: `${waitHr} document ${waitHr === 1 ? 'request' : 'requests'}, ${info} ${info === 1 ? 'question' : 'questions'}`, icon: 'alert', tone: 'warn'},
-      {label: 'Open endorsements', value: open.length, note: 'Sent and not yet endorsed', icon: 'swap'},
-      {label: 'Premium effect (PKR)', value: R.signed(effect), note: 'Open endorsements, estimated', icon: 'money'},
-      {label: 'Claim revisions with insurer', value: R.BRQ.filter(r => r.st === 'Sent to insurer').length, note: 'Waiting for a decision', icon: 'claim'},
+      {label: 'Waiting for you', num: waitHr + info, tone: 'amber', ring: {value: waitHr + info, total: R.ENDS.length + R.BRQ.length, text: `${waitHr + info}/${R.ENDS.length + R.BRQ.length}`}, note: `${waitHr} document ${waitHr === 1 ? 'request' : 'requests'}, ${info} ${info === 1 ? 'question' : 'questions'}`},
+      {label: 'Open endorsements', num: open.length, tone: 'teal', ring: {value: open.length, total: R.ENDS.length, text: `${open.length}/${R.ENDS.length}`}, note: `Sent and not yet endorsed, of ${R.ENDS.length}`},
+      {label: 'Premium effect (PKR)', num: effect, format: R.signed, note: 'Open endorsements, estimated', icon: 'money', tone: 'green'},
+      {label: 'Claim revisions with insurer', num: sentRev, ring: {value: sentRev, total: R.BRQ.length, text: `${sentRev}/${R.BRQ.length}`}, note: 'Waiting for a decision'},
     ]} />
     <div className="utabs" role="group" aria-label="Section">
       {[['endorse', 'Endorsements', R.ENDS.length], ['benefit', 'Claim revisions', R.BRQ.length]].map(([k, l, n]) => <button type="button" key={k} aria-pressed={f.sec === k} onClick={() => { if (k !== f.sec) set({...INIT, sec: k}); }}>{l}<em>{n}</em></button>)}

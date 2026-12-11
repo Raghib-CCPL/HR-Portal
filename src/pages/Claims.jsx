@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Card, PageHeader, List, ListRow, ListAvatar, Tag, Select, Pager} from '../components/ui.jsx';
+import {Card, PageHeader, List, ListRow, ListAvatar, Tag, Select, Pager, ChipSelect, FigRing, CountUp, share, DownloadMenu} from '../components/ui.jsx';
 import Icon from '../components/Icon.jsx';
 import * as S from '../data/seed.js';
 import {WB_GROUPS, wbDx} from '../data/wellbeing.js';
@@ -39,11 +39,11 @@ export default function Claims({query}) {
 
   return <>
     <PageHeader title="Claims" sub="Policy year 1 Apr 2026 to 31 Mar 2027"
-      actions={<><Select aria-label="Claims report" value={report} onChange={setReport} options={REPORTS} /><span className="cc-spacer" />
-        <button type="button" className="cc-btn cc-btn--secondary" onClick={excel}><Icon name="download" />Excel</button>
-        <button type="button" className="cc-btn cc-btn--secondary" onClick={() => pdf(REPORTS.find(r => r[0] === report)[1] + ' report')}><Icon name="download" />PDF</button></>} />
-    <section className="st-cards" aria-label="Claims by status">{STATUS.map(([st, l, c]) => <button type="button" key={st} className="st-card" style={{'--c': c}} aria-pressed={f.st === st} onClick={() => pick(st)}>
-      <span className="cc-label">{l}</span><b>{count(st)}</b><span className="cc-sub">{others.length ? Math.round(count(st) / others.length * 100) : 0}% of {others.length} claims</span></button>)}</section>
+      actions={<><ChipSelect className="fchip-box--lg" label="Report" value={report} onChange={setReport} options={REPORTS} /><span className="cc-spacer" />
+        <DownloadMenu items={[['Excel', 'Spreadsheet of this report', excel, 'xls'], ['PDF', 'Ready to print or share', () => pdf(REPORTS.find(r => r[0] === report)[1] + ' report'), 'pdf']]} /></>} />
+    <section className="st-cards" aria-label="Claims by status">{STATUS.map(([st, l, c]) => <button type="button" key={st} className="rcard st-rcard" style={{'--c': c}} aria-pressed={f.st === st} onClick={() => pick(st)}>
+      <FigRing color={c} value={count(st)} total={others.length} text={share(count(st), others.length)} />
+      <span className="rcard__t"><span className="rcard__l">{l}</span><b><CountUp value={count(st)} /></b><small>of {others.length} claims</small></span></button>)}</section>
     <div className="utabs" role="group" aria-label="Status">
       <button type="button" aria-pressed={!f.st} onClick={() => set({st: '', page: 0})}>All<em>{others.length}</em></button>
       {STATUS.map(([st, l]) => <button type="button" key={st} aria-pressed={f.st === st} onClick={() => pick(st)}>{l}<em>{count(st)}</em></button>)}
