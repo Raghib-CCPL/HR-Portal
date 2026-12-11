@@ -517,7 +517,23 @@ dialog.modal[open]::backdrop { animation: scrim-in .22s ease both; }
 .mf-view { margin-left: auto; display: inline-flex; padding: 3px; border-radius: var(--radius-pill); background: var(--surface-2); border: 1px solid var(--line); }
 .mf-view button { height: 28px; padding: 0 14px; border: 0; border-radius: var(--radius-pill); background: none; color: var(--mute); font: 600 12.5px/1 var(--font-sans); cursor: pointer; transition: background-color .15s ease, color .15s ease; }
 .mf-view button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(18, 26, 38, .12); }
-@media (prefers-reduced-motion: reduce) { .lgt, .mf-view button { transition: none; } }/* side menu: the blue pill slides to the page you open (2026-12-11) */
+@media (prefers-reduced-motion: reduce) { .lgt, .mf-view button { transition: none; } }/* list toolbars (2026-12-11): tabs and filter chips in one row inside the list card */
+.table-tools { flex-wrap: nowrap; gap: 8px; }
+.table-tools .cc-search { flex: 0 1 240px; min-width: 150px; }
+.table-tools .fchip-box { flex: none; }
+.table-tools .fchip { height: 38px; }
+.tt-seg { display: inline-flex; flex: none; padding: 3px; border-radius: var(--radius-pill); background: var(--surface-2); border: 1px solid var(--line); }
+.tt-seg button { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 14px; border: 0; border-radius: var(--radius-pill); background: none; color: var(--mute);
+  font: 600 13px/1 var(--font-sans); cursor: pointer; white-space: nowrap; transition: background-color .18s ease, color .18s ease, box-shadow .18s ease; }
+.tt-seg button em { font-style: normal; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--radius-pill); display: grid; place-items: center; font-size: 11.5px; background: var(--surface); color: var(--mute); }
+.tt-seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(18, 26, 38, .12); }
+.tt-seg button[aria-pressed="true"] em { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent-ink); }
+.tt-seg button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+@media (max-width: 1100px) { .table-tools { flex-wrap: wrap; } }
+@media (max-width: 760px) { .tt-seg { width: 100%; } .tt-seg button { flex: 1; justify-content: center; padding: 0 8px; } .table-tools .cc-spacer { display: none; } .table-tools .cc-search { flex: 1 1 100%; } }
+@media (prefers-reduced-motion: reduce) { .tt-seg button { transition: none; } }
+
+/* side menu: the blue pill slides to the page you open (2026-12-11) */
 .cc-nav { position: relative; }
 .cc-nav__pill { position: absolute; left: 0; top: 0; z-index: 0; border-radius: var(--radius-nav); background: var(--accent); pointer-events: none; opacity: 0;
   box-shadow: 0 10px 20px -12px color-mix(in srgb, var(--accent) 80%, transparent);
@@ -530,6 +546,14 @@ dialog.modal[open]::backdrop { animation: scrim-in .22s ease both; }
 @keyframes nav-pop { 0% { transform: scale(.8); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .cc-nav__pill, .cc-nav a, .cc-nav a svg { transition: none; } .cc-nav a[aria-current="page"] svg { animation: none; } .cc-nav a:hover svg { transform: none; } }
 
+/* every pill switch: the white pill slides to the chosen option (2026-12-11) */
+.tt-seg, .an-seg, .mf-view, .cc-seg { position: relative; }
+.slide-pill { position: absolute; left: 0; top: 0; z-index: 0; border-radius: var(--radius-pill); background: var(--surface); box-shadow: 0 1px 3px rgba(18, 26, 38, .14); pointer-events: none; opacity: 0;
+  transition: transform .34s cubic-bezier(.22, 1, .36, 1), width .34s cubic-bezier(.22, 1, .36, 1), height .34s ease, opacity .15s ease; }
+.tt-seg > button, .an-seg > button, .mf-view > button, .cc-seg > button { position: relative; z-index: 1; transition: color .25s ease; }
+.tt-seg > button[aria-pressed="true"], .an-seg > button[aria-pressed="true"], .mf-view > button[aria-pressed="true"], .cc-seg > button[aria-pressed="true"] { background: transparent; box-shadow: none; }
+.tt-seg button em { transition: background-color .25s ease, color .25s ease; }
+@media (prefers-reduced-motion: reduce) { .slide-pill { transition: none; } }
 /* file icons in the Download menu (2026-12-11) */
 svg.dlm__kind { width: 34px; height: 40px; background: none; border-radius: 0; overflow: visible; --fc: var(--accent); }
 svg.dlm__kind--xls { --fc: #1d7a4a; }

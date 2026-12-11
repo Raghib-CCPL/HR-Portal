@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Card, PageHeader, List, ListRow, ListAvatar, Tag, Select, Pager, ChipSelect, FigRing, CountUp, share, DownloadMenu} from '../components/ui.jsx';
+import {Card, PageHeader, List, ListRow, ListAvatar, Tag, Pager, ChipSelect, FigRing, CountUp, share, DownloadMenu} from '../components/ui.jsx';
 import Icon from '../components/Icon.jsx';
 import * as S from '../data/seed.js';
 import {WB_GROUPS, wbDx} from '../data/wellbeing.js';
@@ -44,17 +44,14 @@ export default function Claims({query}) {
     <section className="st-cards" aria-label="Claims by status">{STATUS.map(([st, l, c]) => <button type="button" key={st} className="rcard st-rcard" style={{'--c': c}} aria-pressed={f.st === st} onClick={() => pick(st)}>
       <FigRing color={c} value={count(st)} total={others.length} text={share(count(st), others.length)} />
       <span className="rcard__t"><span className="rcard__l">{l}</span><b><CountUp value={count(st)} /></b><small>of {others.length} claims</small></span></button>)}</section>
-    <div className="utabs" role="group" aria-label="Status">
-      <button type="button" aria-pressed={!f.st} onClick={() => set({st: '', page: 0})}>All<em>{others.length}</em></button>
-      {STATUS.map(([st, l]) => <button type="button" key={st} aria-pressed={f.st === st} onClick={() => pick(st)}>{l}<em>{count(st)}</em></button>)}
-    </div>
     <Card flush>
       <div className="table-tools" role="group" aria-label="Claims filters">
         <label className="cc-search"><Icon name="search" /><input type="search" value={f.q} onChange={e => set({q: e.target.value, page: 0})} placeholder="Search by claim number" aria-label="Search by claim number" /></label>
-        <Select aria-label="Policy" value={f.pol} onChange={pol => set({pol})} options={[['', 'All policies'], ...S.POL.map(p => [p.id, p.short])]} />
-        <Select aria-label="Relation" value={f.rel} onChange={rel => set({rel})} options={[['', 'Everyone'], 'Self', 'Spouse', 'Son', 'Daughter', 'Father', 'Mother']} />
-        <Select aria-label="Claim type" value={f.type} onChange={type => set({type})} options={[['', 'All claim types'], ['Pre-auth', 'Pre-auth (cashless)'], 'Reimbursement']} />
-        <Select aria-label="Paid from" title="Paid from the family limit or the corporate pool" value={f.fund} onChange={fund => set({fund})} options={[['', 'Limit or pool'], ['limit', 'Family limit'], ['pool', 'Corporate pool']]} />
+        <ChipSelect label="Status" value={f.st} onChange={st => set({st, page: 0})} options={[['', `All · ${others.length}`], ...(f.st === 'processing' ? [['processing', 'Not yet paid or rejected']] : []), ...STATUS.map(([st, l]) => [st, `${l} · ${count(st)}`])]} />
+        <ChipSelect label="Policy" value={f.pol} onChange={pol => set({pol, page: 0})} options={[['', 'All'], ...S.POL.map(p => [p.id, p.short])]} />
+        <ChipSelect label="Patient" value={f.rel} onChange={rel => set({rel, page: 0})} options={[['', 'Everyone'], 'Self', 'Spouse', 'Son', 'Daughter', 'Father', 'Mother']} />
+        <ChipSelect label="Type" value={f.type} onChange={type => set({type, page: 0})} options={[['', 'All'], ['Pre-auth', 'Pre-auth (cashless)'], 'Reimbursement']} />
+        <ChipSelect label="Paid from" value={f.fund} onChange={fund => set({fund, page: 0})} options={[['', 'Any'], ['limit', 'Family limit'], ['pool', 'Corporate pool']]} />
         {filtered && <button type="button" className="cc-btn cc-btn--ghost" onClick={() => set({...INIT, st: f.st, q: f.q})}>Clear filters</button>}
       </div>
       {f.st === 'processing' && <div className="cc-row card-chip"><button type="button" className="cc-btn cc-btn--secondary cc-btn--sm" onClick={() => set({st: ''})}>Showing every claim not yet paid or rejected · Remove</button></div>}

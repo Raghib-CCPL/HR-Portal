@@ -15,7 +15,7 @@ export default function Policy() {
 
   return <>
     <PageHeader title="Policy and benefits" sub="Policy year 1 Apr 2026 to 31 Mar 2027"
-      actions={<><ChipSelect className="fchip-box--lg" label="Policy" value={f.pol} onChange={pol => set({pol})} options={S.POL.map(x => [x.id, `${x.name} · ${x.no}`])} />
+      actions={<><ChipSelect className="fchip-box--lg" label="Policy" value={f.pol} onChange={pol => set({pol})} options={S.POL.map(x => [x.id, `${x.name} · ${x.no}`])} /><span className="cc-spacer" />
         <DownloadMenu items={[['Policy schedule', 'The insurer\'s PDF for this policy', () => fileDown('downloads/policy-schedule.pdf', `${p.name} policy schedule.pdf`), 'pdf'],
           ['Benefits and limits', `Plan ${f.plan}, as a spreadsheet`, () => csv(`${p.name} Plan ${f.plan} benefits`, [['Benefit', 'Limit applies', 'Panel hospital', 'Non-panel', 'Co-pay', 'Pre-auth', 'Also covers'], ...S.benefits(p.id, f.plan)]), 'xls']]} /></>} />
     <StatCards label={`${p.name} at a glance`} items={[

@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Card, PageHeader, List, ListRow, ListAvatar, Select, Pager, QueryLine, StatCards, ChipSelect, share, DownloadMenu} from '../components/ui.jsx';
+import {Card, PageHeader, List, ListRow, ListAvatar, Pager, QueryLine, StatCards, ChipSelect, share, DownloadMenu, ToolTabs} from '../components/ui.jsx';
 import EndorsementForm from '../forms/EndorsementForm.jsx';
 import Icon from '../components/Icon.jsx';
 import * as S from '../data/seed.js';
@@ -28,24 +28,22 @@ export default function Employees({query}) {
   const nearN = S.EMP.filter(e => S.famPct(e) >= .9).length;
   return <>
     <PageHeader title="Employees" sub="Everyone covered, policy year 1 Apr 2026 to 31 Mar 2027"
-      actions={<><ChipSelect className="fchip-box--lg" label="Report" value={report} onChange={setReport} options={REPORTS} />
-        <DownloadMenu items={[['Excel', 'Spreadsheet of this report', excel, 'xls'], ['PDF', 'Ready to print or share', () => pdf(REPORTS.find(r => r[0] === report)[1] + ' report'), 'pdf']]} />
-        <button type="button" className="cc-btn cc-btn--primary" onClick={() => openModal('New endorsement', <EndorsementForm />, true)}><Icon name="userPlus" />Add employee</button></>} />
+      actions={<><button type="button" className="cc-btn cc-btn--primary" onClick={() => openModal('New endorsement', <EndorsementForm />, true)}><Icon name="userPlus" />Add employee</button>
+        <ChipSelect className="fchip-box--lg" label="Report" value={report} onChange={setReport} options={REPORTS} /><span className="cc-spacer" />
+        <DownloadMenu items={[['Excel', 'Spreadsheet of this report', excel, 'xls'], ['PDF', 'Ready to print or share', () => pdf(REPORTS.find(r => r[0] === report)[1] + ' report'), 'pdf']]} /></>} />
     <StatCards items={[
       {label: 'Lives covered', num: S.MEMBERS.length, format: S.fmt, note: 'Across 3 policies', icon: 'shield'},
       {label: 'Employees', num: S.EMP.length, format: S.fmt, ring: {value: S.EMP.length, total: S.MEMBERS.length, text: share(S.EMP.length, S.MEMBERS.length)}, note: 'Share of all lives covered'},
       {label: 'Family members', num: S.MEMBERS.length - S.EMP.length, format: S.fmt, tone: 'teal', ring: {value: S.MEMBERS.length - S.EMP.length, total: S.MEMBERS.length, text: share(S.MEMBERS.length - S.EMP.length, S.MEMBERS.length)}, note: 'Spouses, children, parents'},
       {label: 'Families near their limit', num: nearN, tone: 'amber', ring: {value: nearN, total: S.EMP.length, text: `${nearN}/${S.EMP.length}`}, note: 'Over 90% of a limit used', href: '#/insured?near=1'},
     ]} />
-    <div className="utabs" role="group" aria-label="Show">
-      <button type="button" aria-pressed={f.show !== 'near'} onClick={() => set({show: 'all', page: 0})}>Everyone<em>{S.EMP.length}</em></button>
-      <button type="button" aria-pressed={f.show === 'near'} onClick={() => set({show: 'near', page: 0})}>Near their yearly limit<em>{S.EMP.filter(e => S.famPct(e) >= .9).length}</em></button>
-    </div>
     <QueryLine q={f.q} onClear={() => set({q: ''})} />
     <Card flush>
       <div className="table-tools" role="group" aria-label="Employee filters">
-        <Select aria-label="Policy" value={f.pol} onChange={pol => set({pol})} options={[['', 'All policies'], ...S.POL.map(p => [p.id, p.name])]} />
-        <Select aria-label="Plan" value={f.plan} onChange={plan => set({plan})} options={[['', 'All plans'], ['A', 'Plan A'], ['B', 'Plan B'], ['C', 'Plan C']]} />
+        <ToolTabs label="Show" value={f.show === 'near' ? 'near' : 'all'} onChange={show => set({show, page: 0})} items={[['all', 'Everyone', S.EMP.length], ['near', 'Near their yearly limit', S.EMP.filter(e => S.famPct(e) >= .9).length]]} />
+        <span className="cc-spacer" />
+        <ChipSelect label="Policy" value={f.pol} onChange={pol => set({pol, page: 0})} options={[['', 'All'], ...S.POL.map(p => [p.id, p.name])]} />
+        <ChipSelect label="Plan" value={f.plan} onChange={plan => set({plan, page: 0})} options={[['', 'All'], ['A', 'Plan A'], ['B', 'Plan B'], ['C', 'Plan C']]} />
       </div>
       <List label="Employees" empty="Nobody matches these filters.">
         {list.slice(page * PER, page * PER + PER).map(x => { const self = x.rel === 'Self', deps = x.e.members.length - 1, n = S.claimsOfMember(x).length, near = self && S.famPct(x.e) >= .9;

@@ -1,4 +1,4 @@
-import {Card, PageHeader, List, ListRow, ListAvatar, Tag, Note, Select, QueryLine, StatCards, DownloadMenu} from '../components/ui.jsx';
+import {Card, PageHeader, List, ListRow, ListAvatar, Tag, Note, QueryLine, StatCards, DownloadMenu, ChipSelect, ToolTabs} from '../components/ui.jsx';
 import Icon from '../components/Icon.jsx';
 import EndorsementForm from '../forms/EndorsementForm.jsx';
 import RevisionForm from '../forms/RevisionForm.jsx';
@@ -28,23 +28,22 @@ export default function Requests({query}) {
 
   return <>
     <PageHeader title="Requests" sub="Changes to cover and claim revisions, sent to the insurer"
-      actions={<><DownloadMenu items={[['Excel', 'Spreadsheet of this list', () => (ends ? exportEnds : exportRevisions)(list), 'xls'], ['PDF', 'Ready to print or share', () => pdf(ends ? 'Endorsements' : 'Claim revisions'), 'pdf']]} />
-        <button type="button" className="cc-btn cc-btn--primary" onClick={create}><Icon name={ends ? 'userPlus' : 'claim'} />{ends ? 'New endorsement' : 'Claim revision request'}</button></>} />
+      actions={<><button type="button" className="cc-btn cc-btn--primary" onClick={create}><Icon name={ends ? 'userPlus' : 'claim'} />{ends ? 'New endorsement' : 'Claim revision request'}</button><span className="cc-spacer" />
+        <DownloadMenu items={[['Excel', 'Spreadsheet of this list', () => (ends ? exportEnds : exportRevisions)(list), 'xls'], ['PDF', 'Ready to print or share', () => pdf(ends ? 'Endorsements' : 'Claim revisions'), 'pdf']]} /></>} />
     <StatCards items={[
       {label: 'Waiting for you', num: waitHr + info, tone: 'amber', ring: {value: waitHr + info, total: R.ENDS.length + R.BRQ.length, text: `${waitHr + info}/${R.ENDS.length + R.BRQ.length}`}, note: `${waitHr} ${waitHr === 1 ? 'document' : 'documents'}, ${info} ${info === 1 ? 'question' : 'questions'}`},
       {label: 'Open endorsements', num: open.length, tone: 'teal', ring: {value: open.length, total: R.ENDS.length, text: `${open.length}/${R.ENDS.length}`}, note: 'Not yet endorsed'},
       {label: 'Premium effect (PKR)', num: effect, format: R.signed, note: 'Estimated, open requests', icon: 'money', tone: 'green'},
       {label: 'Claim revisions with insurer', num: sentRev, ring: {value: sentRev, total: R.BRQ.length, text: `${sentRev}/${R.BRQ.length}`}, note: 'Waiting for a decision'},
     ]} />
-    <div className="utabs" role="group" aria-label="Section">
-      {[['endorse', 'Endorsements', R.ENDS.length], ['benefit', 'Claim revisions', R.BRQ.length]].map(([k, l, n]) => <button type="button" key={k} aria-pressed={f.sec === k} onClick={() => { if (k !== f.sec) set({...INIT, sec: k}); }}>{l}<em>{n}</em></button>)}
-    </div>
     {!ends && <Note>For claims rejected or cut because a benefit limit was used up. When the employee asks you, forward the claims to the insurer with the options you agree to: another benefit within the policy, the corporate pool or ex-gratia. One click records it here and emails it to the insurer, who decides each claim.</Note>}
     <QueryLine q={f.q} onClear={() => set({q: ''})} />
     <Card flush>
       <div className="table-tools" role="group" aria-label="Requests filters">
-        <Select aria-label="Status" value={f.st} onChange={st => set({st})} options={[['', 'All statuses'], ...Object.keys(ends ? R.EN_ST : R.BR_ST)]} />
-        {ends && <Select aria-label="Request type" value={f.type} onChange={type => set({type})} options={[['', 'All request types'], ...Object.entries(R.EN_TYPES)]} />}
+        <ToolTabs label="Section" value={f.sec} onChange={k => { if (k !== f.sec) set({...INIT, sec: k}); }} items={[['endorse', 'Endorsements', R.ENDS.length], ['benefit', 'Claim revisions', R.BRQ.length]]} />
+        <span className="cc-spacer" />
+        <ChipSelect label="Status" value={f.st} onChange={st => set({st})} options={[['', 'All'], ...Object.keys(ends ? R.EN_ST : R.BR_ST)]} />
+        {ends && <ChipSelect label="Type" value={f.type} onChange={type => set({type})} options={[['', 'All'], ...Object.entries(R.EN_TYPES)]} />}
       </div>
       {ends ? <List label="Endorsements" empty="No endorsements match these filters.">
         {list.map(r => { const e = r.emp && R.empOf(r.emp), open = R.EN_OPEN.includes(r.st), fx = R.premEffect(r);

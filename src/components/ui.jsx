@@ -1,4 +1,4 @@
-import {createContext, useContext, useEffect, useId, useRef, useState} from 'react';
+import {createContext, useContext, useEffect, useId, useRef, useState, useLayoutEffect} from 'react';
 import {createPortal} from 'react-dom';
 import Icon from './Icon.jsx';
 import {TONE, initials} from '../data/seed.js';
@@ -212,6 +212,35 @@ export function ChipSelect({label, value, onChange, options, placeholder, classN
 }
 
 /* options: strings, or [value, label] pairs */
+/* a white pill that slides behind the chosen button of a switch; put <span className="slide-pill" /> first inside it */
+export function useSlidePill(dep) {
+  const ref = useRef(null), placed = useRef(false);
+  const place = anim => {
+    const box = ref.current; if (!box) return;
+    const pill = box.querySelector(':scope > .slide-pill'), a = box.querySelector(':scope > button[aria-pressed="true"]');
+    if (!pill) return;
+    if (!a) { pill.style.opacity = '0'; return; }
+    if (!anim) pill.style.transition = 'none';
+    pill.style.opacity = '1'; pill.style.width = a.offsetWidth + 'px'; pill.style.height = a.offsetHeight + 'px';
+    pill.style.transform = `translate(${a.offsetLeft}px, ${a.offsetTop}px)`;
+    if (!anim) { void pill.offsetWidth; pill.style.transition = ''; }
+  };
+  useLayoutEffect(() => { place(placed.current); placed.current = true; }, [dep]);
+  useEffect(() => {
+    const box = ref.current; if (!box) return;
+    let first = true;
+    const ro = new ResizeObserver(() => { if (first) { first = false; return; } place(false); });
+    ro.observe(box); return () => ro.disconnect();
+  }, []);
+  return ref;
+}
+
+/* the tabs at the left of a list's toolbar: [value, label, count] */
+export function ToolTabs({label, value, onChange, items}) {
+  const ref = useSlidePill(value);
+  return <div className="tt-seg" role="group" aria-label={label} ref={ref}><span className="slide-pill" aria-hidden="true" />
+  {items.map(([v, l, n]) => <button type="button" key={v} aria-pressed={value === v} onClick={() => onChange(v)}>{l}{n != null && <em>{n}</em>}</button>)}</div>;
+}
 export function Select({options, value, onChange, className = 'cc-select', ...rest}) {
   return <select className={className} value={value} onChange={e => onChange(e.target.value)} {...rest}>
     {options.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return <option key={v} value={v}>{l}</option>; })}
@@ -224,8 +253,12 @@ export const Field = ({label, hint, required, changed, children}) => (
   </label>
 );
 export const Facts = ({items}) => <div className="facts">{items.map(([k, v]) => <div key={k}><span className="cc-eyebrow">{k}</span><b>{v}</b></div>)}</div>;
+function SegBox({label, value, children}) {
+  const ref = useSlidePill(value);
+  return <div className="cc-seg" role="group" aria-label={label} ref={ref}><span className="slide-pill" aria-hidden="true" />{children}</div>;
+}
 export const Seg = ({label, options, value, onChange}) => (
-  <div className="cc-seg" role="group" aria-label={label}>{options.map(([v, l]) => <button type="button" key={v} aria-pressed={value === v} onClick={() => onChange(v)}>{l}</button>)}</div>
+  <SegBox label={label} value={value}>{options.map(([v, l]) => <button type="button" key={v} aria-pressed={value === v} onClick={() => onChange(v)}>{l}</button>)}</SegBox>
 );
 export const QueryLine = ({q, onClear}) => q ? <p className="cc-qline" role="status">Showing results for <b>"{q}"</b><button type="button" className="cc-btn cc-btn--ghost cc-btn--sm" onClick={onClear}>Show all</button></p> : null;
 
