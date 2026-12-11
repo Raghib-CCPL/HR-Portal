@@ -135,3 +135,11 @@ td.empty, .cc-empty { color: var(--mute); text-align: center; padding: 28px 16px
   html.print-note .cc-shell :is(.cc-header, .page-head, .wb-top, .cc-grid2) { display: none !important; }
   html.print-note .wb-alert .cc-row { display: none !important; }
 }
+
+/* while a page loads: grey placeholders in the shape of figure cards and a list */
+.page-loading { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.page-loading > * { display: block; height: 88px; border-radius: var(--radius-card); background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface) 50%, var(--surface-2) 75%) 0 0 / 200% 100%; animation: skel 1.2s linear infinite; }
+.page-loading > i { grid-column: 1 / -1; height: 320px; }
+@keyframes skel { to { background-position: -200% 0; } }
+@media (max-width: 760px) { .page-loading { grid-template-columns: 1fr 1fr; } }
+@media (prefers-reduced-motion: reduce) { .page-loading > * { animation: none; } }
