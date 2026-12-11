@@ -37,14 +37,14 @@ export default function Employees({query}) {
       {label: 'Family members', value: S.fmt(S.MEMBERS.length - S.EMP.length), note: 'Spouses, children and parents', icon: 'heart'},
       {label: 'Families near their yearly limit', value: S.EMP.filter(e => S.famPct(e) >= .9).length, note: 'Over 90% of a limit used', icon: 'alert', tone: 'warn', href: '#/insured?near=1'},
     ]} />
+    <div className="cc-filters" role="group" aria-label="Employee filters">
+      <div className="cc-filters__main">
+        <Select aria-label="Policy" value={f.pol} onChange={pol => set({pol})} options={[['', 'All policies'], ...S.POL.map(p => [p.id, p.name])]} />
+        <Select aria-label="Plan" value={f.plan} onChange={plan => set({plan})} options={[['', 'All plans'], ['A', 'Plan A'], ['B', 'Plan B'], ['C', 'Plan C']]} />
+      </div>
+    </div>
     <QueryLine q={f.q} onClear={() => set({q: ''})} />
     <Card flush>
-      <div className="cc-filters card-toolbar" role="group" aria-label="Employee filters">
-        <div className="cc-filters__main">
-          <Select aria-label="Policy" value={f.pol} onChange={pol => set({pol})} options={[['', 'All policies'], ...S.POL.map(p => [p.id, p.name])]} />
-          <Select aria-label="Plan" value={f.plan} onChange={plan => set({plan})} options={[['', 'All plans'], ['A', 'Plan A'], ['B', 'Plan B'], ['C', 'Plan C']]} />
-        </div>
-      </div>
       <Table heads={['Employee', 'Designation', 'Plan', 'Member code', 'Health card no.', 'Covered from', '#Dependents', '#Claims']} empty="Nobody matches these filters.">
         {list.slice(page * PER, page * PER + PER).map(x => { const self = x.rel === 'Self'; return <Row key={x.code} href={personHref(x)}>
           <td><a href={personHref(x)} className="plain"><Person name={x.name} sub={self ? 'ID ' + x.e.id : `${x.rel} of ${x.e.name} · ID ${x.e.id}`} /></a></td>

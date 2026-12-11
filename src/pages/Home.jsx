@@ -41,7 +41,7 @@ function exportCsv(f) {
 }
 
 /* greeting, the date in Karachi, and the things HR does most */
-function Welcome({open, children}) {
+function Welcome({open}) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(t); }, []);
   const h = now.getHours();
@@ -49,19 +49,18 @@ function Welcome({open, children}) {
   const end = type => () => openModal('New endorsement', <EndorsementForm type={type} />, true);
   const actions = [['userPlus', 'Add employee or dependent', end('add')], ['userMinus', 'Remove from cover', end('del')], ['swap', 'Change a plan', end('plan')],
     ['claim', 'Request claim revision', () => openModal('Claim revision request', <RevisionForm />, true)], ['download', 'Forms and panel lists', () => go('#/downloads')]];
-  return <>
+  return (
     <section className="welcome">
       <div>
         <span className="cc-stamp db-live"><i className="cc-dot" aria-hidden="true" />Live · {stamp} PKT</span>
         <h1 className="cc-page-title">{h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}, Sara</h1>
         <p>{fmt(EMP.length)} employees and {fmt(MEMBERS.length - EMP.length)} family members are covered at Acme Textiles. {open > 0 ? <><b>{open} items</b> need your attention.</> : 'Nothing needs your attention.'}</p>
       </div>
-      {children}
+      <div className="quick" role="group" aria-label="Quick actions">
+        {actions.map(([icon, label, run]) => <button type="button" key={label} onClick={run}><span className="stat-icon"><Icon name={icon} /></span>{label}</button>)}
+      </div>
     </section>
-    <div className="quick" role="group" aria-label="Quick actions">
-      {actions.map(([icon, label, run]) => <button type="button" key={label} onClick={run}><span className="stat-icon"><Icon name={icon} /></span>{label}</button>)}
-    </div>
-  </>;
+  );
 }
 
 /* the company-wide to-do list; the filters do not apply to it */
@@ -135,7 +134,8 @@ export default function Home() {
   ];
 
   return <>
-    <Welcome open={openItems}>
+    <Welcome open={openItems} />
+
     <div className="cc-filters" role="group" aria-label="Overview filters and export">
       <div className="cc-filters__main">
         <Select aria-label="Policy" value={f.pol} onChange={pol => set({pol})} options={[['', 'All policies'], ...POL.map(p => [p.id, p.name])]} />
@@ -145,7 +145,6 @@ export default function Home() {
       </div>
       <div className="cc-filters__end"><button type="button" className="cc-btn cc-btn--secondary" onClick={() => exportCsv(f)}><Icon name="download" />Export (CSV)</button></div>
     </div>
-    </Welcome>
 
     <StatCards items={[
       {label: 'Lives covered', value: fmt(lives.length), note: 'Employees and dependents', icon: 'users', href: '#/insured'},
@@ -155,6 +154,44 @@ export default function Home() {
     ]} />
 
     <div className="cc-split">
+      <Card flush title="Latest claim updates" sub="Select a claim to see what happens next" actions={<a className="cc-btn cc-btn--ghost" href="#/claims">All claims</a>}>
+        <Table heads={['Employee', 'Status and next step', 'Hospital or service', '#Approved (PKR)']}>
+          {L.slice(0, 6).map(c => <Row key={c.no} href={'#/claim/' + c.no}>
+            <td><Person name={c.name} sub={<><a href={'#/claim/' + c.no}>{c.no}</a> · {c.rel}</>} /></td><td className="wrap"><Tag st={c.st} /><div className="cc-sub">{S.nextStep(c)}</div></td><td className="wrap">{c.hosp}</td><td className="num strong">{S.apprM(c)}</td>
+          </Row>)}
+        </Table>
+      </Card>
+      <Card title="Needs your attention" sub="Things you can help move today" actions={<span className="cc-count">{openItems}</span>}>
+        <div className="cc-list">{attn.map(([warn, t, s, v, h]) => <a className="cc-item" href={h} key={t}>
+          <span className="cc-item__text"><span className="cc-item__title">{t}</span><span className={`cc-item__flag${warn ? ' cc-item__flag--warn' : ''}`}>{s}</span></span><span className="cc-item__value">{v}</span><Icon name="chevron" className="cc-chev" />
+        </a>)}</div>
+      </Card>
+    </div>
+
+    <h2 className="section-title">Policy analytics</h2>
+    <div className="db-top">
+      <div className="db-minis">
+        <Card className="db-mini">
+          <span className="cc-eyebrow">Premium (PKR) · this year</span><span className="cc-kpi">{sh(prem)}</span>
+          <span className="cc-sub">{pols.length} {pols.length === 1 ? 'policy' : 'policies'}, for the policy year{f.plan ? `, plan ${f.plan}'s share by lives` : ''}</span>
+          <Legend items={polColors} />
+          <Combo label="Premium per policy by policy year" labels={PYEARS.map(y => 'FY' + y.slice(-2))} height={120} axis={ax} title={yTitle}
+            lines={pols.map((p, j) => ({color: `var(--pol-${p.id})`, values: premY[j]}))} rows={i => pols.map((p, j) => [`var(--pol-${p.id})`, p.short, 'PKR ' + fmt(premY[j][i])])} />
+        </Card>
+        <Card className="db-mini">
+          <span className="cc-eyebrow">Lives covered · now</span><span className="cc-kpi">{fmt(lives.length)}</span>
+          <span className="cc-sub"><b className="ok-ink">+{fmt(lives.filter(x => joinM(x) > 0).length)}</b> joined after 1 Apr · employees and dependents</span>
+          <Spark items={covered} />
+        </Card>
+        <Card className="db-mini">
+          <span className="cc-eyebrow">Corporate pool used</span><span className="cc-kpi">{pSize ? Math.round(pUsed / pSize * 100) + '%' : 'None'}</span>
+          <span className="cc-sub">{pSize ? `PKR ${sh(pUsed)} of ${sh(pSize)}, ${pools.length} ${pools.length === 1 ? 'pool' : 'pools'}${f.plan ? ', used by plan ' + f.plan : ''}` : 'No corporate pool on this policy'}</span>
+          <div className="db-pools">{pools.map(x => <div className="db-pool" key={x.p.id}>
+            <div><span>{x.p.short}</span><span className="v">{Math.round((x.used + x.com) / x.size * 100)}% · PKR {fmt(Math.max(0, x.size - x.used - x.com))} left</span></div>
+            <div className="cc-bar" role="img" aria-label={`${x.p.short} pool: PKR ${fmt(x.used)} paid on claims, ${fmt(x.com)} agreed on claim revisions, of ${fmt(x.size)}`}><span style={{width: x.used / x.size * 100 + '%'}} /><span className="warn" style={{width: x.com / x.size * 100 + '%'}} /></div>
+          </div>)}</div>
+        </Card>
+      </div>
       <Card className="db-main" eyebrow="Claims money · by month" title="Approved and paid" actions={<Legend items={[['Approved', 'var(--series-a)'], ['Paid', 'var(--series-b)']]} />}>
         <div className="db-figs">{[['Billed (PKR)', sh(sum(L, 'billed'))], ['Approved (PKR)', sh(apprAmt)], ['Paid (PKR)', sh(sum(paid, 'paid'))], ['Approved, not yet paid (PKR)', sh(sum(outC, 'appr')), true]]
           .map(([l, v, w]) => <div key={l}><span className="cc-label">{l}</span><span className={`cc-stat${w ? ' db-warn' : ''}`}>{v}</span></div>)}</div>
@@ -162,65 +199,25 @@ export default function Home() {
           lines={[{color: 'var(--series-a)', values: mAppr}, {color: 'var(--series-b)', values: mPaid}]}
           rows={i => [['', 'Billed', 'PKR ' + fmt(mBill[i])], ['var(--series-a)', 'Approved', 'PKR ' + fmt(mAppr[i])], ['var(--series-b)', 'Paid', 'PKR ' + fmt(mPaid[i])], ['', 'Claims', fmt(byM[i].length)]]} />
       </Card>
-      <Card className="attn" title="Needs your attention" sub="Things you can help move today" actions={<span className="cc-count">{openItems}</span>}>
-        <div className="cc-list">{attn.map(([warn, t, s, v, h]) => <a className="cc-item" href={h} key={t}>
-          <span className="cc-item__text"><span className="cc-item__title">{t}</span><span className={`cc-item__flag${warn ? ' cc-item__flag--warn' : ''}`}>{s}</span></span><span className="cc-item__value">{v}</span><Icon name="chevron" className="cc-chev" />
-        </a>)}</div>
-      </Card>
     </div>
+
+    <section className="cc-ribbon" aria-label="Headline figures">{kpis.map(([l, v, href, t]) => <a key={l} href={href}><span className="cc-kpi">{v}</span><span className="cc-eyebrow">{l}</span><span className="cc-sub">{t}</span></a>)}</section>
 
     <div className="cc-row3">
       <Card eyebrow="Claims · by status" title="Where claims stand">
         <Donut center={fmt(L.length)} sub="claims" items={S.SGROUPS.map(g => ({label: g[0], color: g[1], v: L.filter(c => g[2].includes(c.st)).length, href: dClaims('st=' + g[3])}))} />
-      </Card>
-      <Card eyebrow="Employees · by number of claims" title="Top 5 employees by claims" sub="Claims for the employee and their family">
-        <HBars format={v => v + (v === 1 ? ' claim' : ' claims')} onPick={i => go('#/person/' + top[i].id)} items={top.map(x => [`${empOf(x.id).name} · ${x.id}`, x.n, '', 'PKR ' + sh(x.amt) + ' approved'])} />
       </Card>
       <Card eyebrow="Claims · by month" title="Claims intimated by month">
         <Combo fill int label="Claims intimated by month" labels={months} axis={ax} title={i => yr(months[i])}
           bars={[{color: 'var(--accent)', values: mN.map((v, i) => i === peak ? v : 0)}, {color: 'var(--bar-dim)', values: mN.map((v, i) => i === peak ? 0 : v)}]}
           rows={i => [[i === peak ? 'var(--accent)' : 'var(--bar-dim)', 'Claims intimated', fmt(mN[i])], ['', 'Pre-auth', fmt(byM[i].filter(c => c.type === 'Pre-auth').length)], ['', 'Reimbursement', fmt(byM[i].filter(c => c.type === 'Reimbursement').length)], ['', 'Paid', fmt(byM[i].filter(c => c.st === 'Paid').length)]]} />
       </Card>
-    </div>
-
-    <Card flush title="Latest claim updates" sub="Select a claim to see what happens next" actions={<a className="cc-btn cc-btn--ghost" href="#/claims">All claims</a>}>
-      <Table heads={['Employee', 'Status and next step', 'Hospital or service', '#Approved (PKR)']}>
-        {L.slice(0, 6).map(c => <Row key={c.no} href={'#/claim/' + c.no}>
-          <td><Person name={c.name} sub={<><a href={'#/claim/' + c.no}>{c.no}</a> · {c.rel}</>} /></td><td className="wrap"><Tag st={c.st} /><div className="cc-sub">{S.nextStep(c)}</div></td><td className="wrap">{c.hosp}</td><td className="num strong">{S.apprM(c)}</td>
-        </Row>)}
-      </Table>
-    </Card>
-
-    <h2 className="section-title">Policy analytics</h2>
-    <div className="db-minis">
-      <Card className="db-mini">
-        <span className="cc-eyebrow">Premium (PKR) · this year</span><span className="cc-kpi">{sh(prem)}</span>
-        <span className="cc-sub">{pols.length} {pols.length === 1 ? 'policy' : 'policies'}, for the policy year{f.plan ? `, plan ${f.plan}'s share by lives` : ''}</span>
-        <Legend items={polColors} />
-        <Combo label="Premium per policy by policy year" labels={PYEARS.map(y => 'FY' + y.slice(-2))} height={120} axis={ax} title={yTitle}
-          lines={pols.map((p, j) => ({color: `var(--pol-${p.id})`, values: premY[j]}))} rows={i => pols.map((p, j) => [`var(--pol-${p.id})`, p.short, 'PKR ' + fmt(premY[j][i])])} />
-      </Card>
-      <Card className="db-mini">
-        <span className="cc-eyebrow">Lives covered · now</span><span className="cc-kpi">{fmt(lives.length)}</span>
-        <span className="cc-sub"><b className="ok-ink">+{fmt(lives.filter(x => joinM(x) > 0).length)}</b> joined after 1 Apr · employees and dependents</span>
-        <Spark items={covered} />
-      </Card>
-      <Card className="db-mini">
-        <span className="cc-eyebrow">Corporate pool used</span><span className="cc-kpi">{pSize ? Math.round(pUsed / pSize * 100) + '%' : 'None'}</span>
-        <span className="cc-sub">{pSize ? `PKR ${sh(pUsed)} of ${sh(pSize)}, ${pools.length} ${pools.length === 1 ? 'pool' : 'pools'}${f.plan ? ', used by plan ' + f.plan : ''}` : 'No corporate pool on this policy'}</span>
-        <div className="db-pools">{pools.map(x => <div className="db-pool" key={x.p.id}>
-          <div><span>{x.p.short}</span><span className="v">{Math.round((x.used + x.com) / x.size * 100)}% · PKR {fmt(Math.max(0, x.size - x.used - x.com))} left</span></div>
-          <div className="cc-bar" role="img" aria-label={`${x.p.short} pool: PKR ${fmt(x.used)} paid on claims, ${fmt(x.com)} agreed on claim revisions, of ${fmt(x.size)}`}><span style={{width: x.used / x.size * 100 + '%'}} /><span className="warn" style={{width: x.com / x.size * 100 + '%'}} /></div>
-        </div>)}</div>
-      </Card>
-    </div>
-
-    <section className="cc-ribbon" aria-label="Headline figures">{kpis.map(([l, v, href, t]) => <a key={l} href={href}><span className="cc-kpi">{v}</span><span className="cc-eyebrow">{l}</span><span className="cc-sub">{t}</span></a>)}</section>
-
-    <div className="cc-row3">
       <Card eyebrow="Claims · by type of care" title="What the claims were for">
         <HBars format={v => 'PKR ' + sh(v)} items={CARE.map(([n]) => { const a = L.filter(c => c.care === n); return [n, sum(a.filter(isDec), 'appr'), '', fmt(a.length)]; }).sort((a, b) => b[1] - a[1])} />
       </Card>
+    </div>
+
+    <div className="cc-row3">
       <Card eyebrow="Premium · by policy year" title="Premium vs claims paid" actions={<Legend items={[['Premium', 'var(--series-a)'], ['Claims paid', 'var(--st-paid)']]} />}>
         <Combo fill label="Premium against claims paid, by policy year" labels={PYEARS} axis={ax} title={yTitle}
           lines={[{color: 'var(--series-a)', values: pv}, {color: 'var(--st-paid)', values: pd}]}
@@ -231,13 +228,16 @@ export default function Home() {
           bars={GEN.map((g, j) => ({color: g[1], values: ages[j].map(a => sum(a, 'appr'))}))}
           rows={i => GEN.map((g, j) => [g[1], g[0], `PKR ${fmt(sum(ages[j][i], 'appr'))} · ${ages[j][i].length}`])} />
       </Card>
-    </div>
-
-    <div className="cc-row3">
       <Card eyebrow="Providers · by amount" title="Top 5 providers">
         {ht > 0 && <div className="cc-stack tight"><div className="cc-bar" role="img" aria-label={`Panel ${panel}%, non-panel ${100 - panel}%`}><span style={{width: panel + '%', background: 'var(--series-a)'}} /><span style={{width: 100 - panel + '%', background: 'var(--warn)'}} /></div>
           <Legend items={[[`Panel ${panel}%`, 'var(--series-a)'], [`Non-panel ${100 - panel}%`, 'var(--warn)']]} /></div>}
         <HBars format={v => 'PKR ' + sh(v)} items={HOSP.map(h => { const a = dec.filter(c => c.hosp === h); return [h === 'Non-panel clinic' ? 'Non-panel hospitals and clinics' : h, sum(a, 'appr'), h === 'Non-panel clinic' ? 'var(--warn)' : '', fmt(a.length)]; }).sort((a, b) => b[1] - a[1]).slice(0, 5)} />
+      </Card>
+    </div>
+
+    <div className="cc-row3">
+      <Card eyebrow="Employees · by number of claims" title="Top 5 employees by claims" sub="Claims for the employee and their family">
+        <HBars format={v => v + (v === 1 ? ' claim' : ' claims')} onPick={i => go('#/person/' + top[i].id)} items={top.map(x => [`${empOf(x.id).name} · ${x.id}`, x.n, '', 'PKR ' + sh(x.amt) + ' approved'])} />
       </Card>
       <Card eyebrow="Claims · per 100 lives · by relation" title="How often each group claims">
         <HBars format={v => v + ' per 100'} items={[['Employees', ['Self']], ['Spouses', ['Spouse']], ['Children', ['Son', 'Daughter']], ['Parents', ['Father', 'Mother']]].map(([n, r]) => {
