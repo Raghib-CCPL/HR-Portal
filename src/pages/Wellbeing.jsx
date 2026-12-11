@@ -31,6 +31,7 @@ function Alert({picked, onPick}) {
         <a className="cc-btn cc-btn--secondary cc-btn--sm" href={`#/claims?dx=${h.k}&who=emp`}>See employee claims ({h.emp})</a>
         <a className="cc-btn cc-btn--secondary cc-btn--sm" href={`#/claims?dx=${h.k}&who=fam`}>See family claims ({h.fam})</a>
         <button type="button" className="cc-btn cc-btn--secondary cc-btn--sm" onClick={copy}>Copy as a note</button>
+        <button type="button" className="cc-btn cc-btn--secondary cc-btn--sm" onClick={() => { document.documentElement.classList.add('print-note'); print(); document.documentElement.classList.remove('print-note'); }}>Print the note</button>
         {hits.filter(x => x.k !== h.k).map(o => <button type="button" key={o.k} className="cc-btn cc-btn--ghost cc-btn--sm" onClick={() => onPick(o.k)}>Also: {W.WB_GROUPS[o.k].n}</button>)}
       </div>
       {NOTE}

@@ -90,7 +90,7 @@ export default function Profile({view, arg}) {
       </Card>
     </div>
     <Card flush title="Claims this year" sub={claims.length ? `${first}'s claims. Select one to see its journey.` : `No claims for ${first} this policy year.`}
-      actions={claims.length > 0 && <button type="button" className="cc-btn cc-btn--secondary cc-btn--sm" title="Diagnoses are left out" onClick={() => pdf(`One-page claim summary for ${x.name}`)}>One-page summary</button>}>
+      actions={claims.length > 0 && <button type="button" className="cc-btn cc-btn--secondary cc-btn--sm" title="Diagnoses are left out" onClick={() => print()}>One-page summary</button>}>
       {claims.length > 0 && <><List label="Claims">{ClaimRows({list: claims.slice(page * PER, page * PER + PER), own: true})}</List>
         <Pager page={page} per={PER} total={claims.length} onPage={setPage} label={`${claims.length} ${claims.length === 1 ? 'claim' : 'claims'}`} /></>}
     </Card>
