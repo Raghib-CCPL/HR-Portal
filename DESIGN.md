@@ -131,6 +131,8 @@ components:
 
 # Design System: CrescentCare HR portal
 
+**Theme override (2026-12-11, requested by the user):** colours, radii and spacing now follow a teal-and-navy admin dashboard reference, not the PDF. `src/styles/tokens.css` is the source for those values. IBM Plex Mono is gone too: Instrument Sans everywhere, sentence case, no letter spacing; the colour values in this file are the earlier PDF ones.
+
 **Source of truth: `CCPL_ERP_Design_System.pdf`** (the CCPL ERP design system, taken from the Executive dashboard). This file records how the HR portal applies it. Where the two differ, the PDF wins. Tokens live in `src/styles/tokens.css` (names copied from the PDF; light and `[data-theme="dark"]`), components in `src/styles/components.css` (`cc-` classes) and the HR-portal layout in `src/styles/portal.css`. Never use a literal colour in a screen: add a token.
 
 ## Overview

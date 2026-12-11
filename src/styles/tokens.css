@@ -1,35 +1,36 @@
 /* CCPL ERP design tokens, transcribed from CCPL_ERP_Design_System.pdf (pages 6 to 12).
    Light by default; dark under [data-theme="dark"]. Never use a literal colour in a screen: add a token here. */
 :root {
+  --nav-active: #0f766e;
   --font-sans: "Instrument Sans Variable", "Instrument Sans", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-mono: var(--font-sans); /* was IBM Plex Mono */
 
   /* ground and surfaces */
-  --bg: #f3f6fb; --hero: #e7eff9; --hero-dots: rgba(45,111,200,.11); --hero-line: rgba(18,26,38,.08);
-  --surface: #ffffff; --surface-2: #f5f8fc; --line: #dde6f2; --hair: #edf2f8;
+  --bg: #f4f7fa; --hero: #eef6f7; --hero-dots: rgba(45,111,200,.11); --hero-line: rgba(18,26,38,.08);
+  --surface: #ffffff; --surface-2: #f6f9fb; --line: #e4eaf1; --hair: #eef2f6;
   --panel: rgba(255,255,255,.8); --panel-line: #d3e1f2; --field: rgba(255,255,255,.9); --field-line: #8a9bb0;
   /* text */
-  --ink: #121a26; --body: #434c58; --mute: #5b6573;
+  --ink: #0f2440; --body: #3d4a5f; --mute: #5a6678;
   /* accent: the one mid blue */
-  --accent: #2d6fc8; --accent-ink: #2d6fc8; --on-accent: #ffffff;
-  --soft: #cfe4fb; --soft-line: #93b4dc; --on-soft: #121a26;
-  --sky: #93b4dc; --sky-2: #c9dff7; --bar-dim: #c9dff7; --track: #eaf1f9;
+  --accent: #0f766e; --accent-ink: #0f766e; --on-accent: #ffffff;
+  --soft: #d3f1ec; --soft-line: #7fc8bd; --on-soft: #0b3b38;
+  --sky: #6fc3ba; --sky-2: #c4e9e4; --bar-dim: #bfe6e0; --track: #e9f1f4;
   /* teal: claims */
   --teal: #0e6e7a; --teal-soft: #e3f3f5; --teal-ink: #0a5560; --on-teal: #ffffff;
   /* state triads: mark, tint, text on the tint */
   --success: #1e7b52; --success-soft: #e6f3ec; --success-ink: #15603f;
   --warn: #b45f1a; --warn-soft: #fdf1e4; --warn-ink: #8a4a12;
   --danger: #b0322b; --danger-soft: #f9e8e7; --danger-ink: #8a2620; --on-danger: #ffffff;
-  --grey: #a0a5ab; --focus: #2d6fc8; --tip: #121a26; --on-tip: #ffffff;
+  --grey: #a0a5ab; --focus: #0f766e; --tip: #121a26; --on-tip: #ffffff;
   --glint: rgba(255,255,255,.7); /* added: the moving highlight on drawn charts */
   --scrim: rgba(18,26,38,.5); /* added: the spec says "dimmed page" but gives no value */
   /* data */
-  --series-a: #2d6fc8; --series-b: #0f8d99; --glow-a: rgba(45,111,200,.35); --glow-b: rgba(15,141,153,.3); --spark-dim: rgba(45,111,200,.28);
+  --series-a: #0f766e; --series-b: #3b6fd8; --glow-a: rgba(15,118,110,.3); --glow-b: rgba(59,111,216,.3); --spark-dim: rgba(45,111,200,.28);
   --r1: #2d6fc8; --r2: #4f86d0; --r3: #6f9bd8; --r4: #93b4dc; --r5: #adc7e6; --r6: #c9dff7;
   --tm1: #0e6e7a; --tm2: #5aa7b1; --tm3: #8cc6cd; --tm4: #b5dde2; --tm5: #d3ecef; --tm6: #e3f3f5;
   --tm-t1: #ffffff; --tm-t2: #121a26; --tm-t3: #121a26;
   /* dashboard series: one colour per meaning, used by every chart, legend and tooltip (aliases resolve per theme) */
-  --st-paid: var(--series-b); --st-appr: var(--accent); --st-proc: #7187a6; --st-docs: var(--warn); --st-rej: var(--danger);
+  --st-paid: #0f9488; --st-appr: #3b6fd8; --st-proc: #8b6fd6; --st-docs: #d9822b; --st-rej: #e0554a;
   --pol-fam: var(--series-a); --pol-par: var(--warn); --pol-opd: var(--series-b);
   --g-men: var(--series-a); --g-women: var(--series-b); --g-other: var(--mute);
   --age1: #2d6fc8; --age2: #93b4dc; --age3: #e0a768; --age4: #b45f1a; --age5: #b0322b;
@@ -38,37 +39,43 @@
   --ai-bg: #0a5560; --ai-line: rgba(10,85,96,0); --badge: #b0322b; --on-badge: #ffffff;
 
   /* added for the HR portal: the navy side menu and sign-in panel */
-  --nav-bg: #121a26; --nav-ink: #c2cad5; --nav-mute: #95a1b2; --nav-strong: #f2f6fb; --nav-hover: rgba(255,255,255,.09); --logo-chip: #ffffff;
+  --nav-bg: #0b2a4a; --nav-ink: #d3dfee; --nav-mute: #93a9c4; --nav-strong: #f2f6fb; --nav-hover: rgba(255,255,255,.09); --logo-chip: #ffffff;
 
   /* spacing */
-  --space-gutter: 28px; --space-section: 28px; --space-row: 24px; --space-card: 22px;
+  --space-gutter: 28px; --space-section: 18px; --space-row: 16px; --space-card: 18px;
   --space-panel: 18px; --space-tile: 14px; --space-inline: 8px; --space-dot-grid: 22px;
   /* radius */
-  --radius-card: 18px; --radius-tile: 14px; --radius-stat: 12px; --radius-control: 10px; --radius-swatch: 3px; --radius-pill: 999px;
+  --radius-card: 12px; --radius-tile: 10px; --radius-stat: 10px; --radius-control: 8px; --radius-swatch: 3px; --radius-pill: 999px;
   /* shadow */
-  --shadow-card: 0 1px 2px rgba(18,26,38,.04), 0 12px 32px -18px rgba(18,26,38,.18);
+  --shadow-card: 0 1px 2px rgba(15,36,64,.05), 0 6px 18px -12px rgba(15,36,64,.16);
   --shadow-hover: 0 1px 2px rgba(18,26,38,.04), 0 22px 44px -20px rgba(18,26,38,.28);
   --shadow-ribbon: 0 24px 48px -28px rgba(18,26,38,.4);
   --shadow-panel: 0 14px 34px -22px rgba(29,61,110,.45);
   --watermark-opacity: .08;
 }
 [data-theme="dark"] {
+  --st-rej: #f37d72;
+  --st-docs: #eda35c;
+  --st-appr: #7ea6f4;
+  --st-paid: #2dd4bf;
+  --on-soft: #0b3b38;
+  --soft: #c9f0ea;
   --bg: #0d141f; --hero: #070c14; --hero-dots: rgba(255,255,255,.05); --hero-line: rgba(255,255,255,.07);
   --surface: #121a26; --surface-2: #172131; --line: #222e40; --hair: #1b2635;
   --panel: rgba(255,255,255,.04); --panel-line: rgba(255,255,255,.09); --field: rgba(255,255,255,.05); --field-line: rgba(255,255,255,.22);
   --ink: #f2f6fb; --body: #c2cad5; --mute: #95a1b2;
-  --accent: #5b9cf0; --accent-ink: #8ab9f5; --on-accent: #08111d;
-  --sky: #47689a; --sky-2: #24364f; --bar-dim: #2c4566; --track: #1c2838;
+  --accent: #2dd4bf; --accent-ink: #5eead4; --on-accent: #04201d;
+  --sky: #2f6f69; --sky-2: #1d4440; --bar-dim: #245450; --track: #1c2838;
   --teal: #3fb3bf; --teal-soft: rgba(63,179,191,.14); --teal-ink: #86d6de; --on-teal: #04161a;
   --success: #3fbf83; --success-soft: rgba(63,191,131,.14); --success-ink: #86dfb2;
   --warn: #e8944f; --warn-soft: rgba(232,148,79,.14); --warn-ink: #f4b47f;
   --danger: #ef6a5f; --danger-soft: rgba(239,106,95,.14); --danger-ink: #f7a39a; --on-danger: #1a0605;
-  --grey: #5f6b7d; --focus: #8ab9f5; --tip: #03060a;
-  --series-a: #cfe4fb; --series-b: #5fbcc6; --glow-a: rgba(207,228,251,.55); --glow-b: rgba(95,188,198,.5); --spark-dim: rgba(147,180,220,.45);
+  --grey: #5f6b7d; --focus: #5eead4; --tip: #03060a;
+  --series-a: #2dd4bf; --series-b: #7ea6f4; --glow-a: rgba(45,212,191,.4); --glow-b: rgba(126,166,244,.4); --spark-dim: rgba(147,180,220,.45);
   --r1: #cfe4fb; --r2: #93b4dc; --r3: #7aa9ea; --r4: #5b8fd6; --r5: #4474b6; --r6: #355d93;
   --tm1: #5cc4cf; --tm2: #3a9ea9; --tm3: #1f6f78; --tm4: #1a5a62; --tm5: #164a51; --tm6: #133d44;
   --tm-t1: #04161a; --tm-t2: #04161a; --tm-t3: #e6f6f8;
-  --st-proc: #8fa3bf;
+  --st-proc: #b39df0;
   --age1: #5b9cf0; --age2: #47689a; --age3: #a8743f; --age4: #e8944f; --age5: #ef6a5f;
   --gauge-track: rgba(255,255,255,.12); --zone-warn: rgba(232,148,79,.6); --zone-danger: rgba(239,106,95,.65);
   --zone-ok: #1a2636; --zone-w: rgba(232,148,79,.13); --zone-d: rgba(239,106,95,.14); --marker: #f2f6fb; --dot-ring: #121a26;
@@ -79,6 +86,6 @@
   --shadow-panel: none;
   --scrim: rgba(0,0,0,.6);
   --watermark-opacity: .1;
-  --nav-bg: #070c14;
+  --nav-bg: #081a2e;
   color-scheme: dark;
 }
