@@ -22,6 +22,9 @@ const P = {
   pause: 'M9 6v12M15 6v12',
   play: 'M8 5.5 18.5 12 8 18.5z',
   chevron: 'm9 6 6 6-6 6',
+  arrowRight: 'M5 12h14M13 6l6 6-6 6',
+  arrowUpRight: 'M7 17 17 7M8 7h9v9',
+  logout: 'M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11',
   check: 'm5 12 5 5 9-10',
   cross: 'M7 7l10 10M17 7 7 17',
 };

@@ -123,7 +123,7 @@ export const pk = n => n >= 1e6 ? 'PKR ' + (n / 1e6).toFixed(1) + 'M' : n >= 1e3
 export const polName = id => POL.find(p => p.id === id).name;
 export const sum = (a, k) => a.reduce((s, c) => s + c[k], 0);
 export const PROC = ['Approved','Processing','Documents pending','Intimated'];
-export const TONE = {done: 'ok', moving: 'info', waiting: 'warn', stopped: 'err'};
+export const TONE = {done: 'ok', approved: 'teal', moving: 'info', waiting: 'warn', stopped: 'err'};
 export const nextStep = c => ({Paid: c.type === 'Pre-auth' ? 'Paid to the hospital' : "Paid to the employee's bank",
   Approved: c.type === 'Pre-auth' ? 'Payment to the hospital in process' : "Payment to the employee's bank in process",
   'Processing':'Our medical team is reviewing the bill', 'Documents pending':`Waiting for the ${c.doc.toLowerCase()} from the employee`,
@@ -142,7 +142,8 @@ export const SGROUPS = [['Paid', 'var(--st-paid)', ['Paid'], 'Paid'], ['Approved
 export const EN_GROUPS = [['Endorsed', 'var(--st-paid)', ['Endorsed']], ['Being reviewed', 'var(--st-proc)', ['Sent', 'Under review']], ['Information needed', 'var(--st-docs)', ['Information needed']], ['Rejected or withdrawn', 'var(--st-rej)', ['Rejected', 'Withdrawn']]];
 export const DBANDS = ['0-17', '18-29', '30-39', '40-49', '50-59', '60+'], dBand = a => a <= 17 ? 0 : a <= 29 ? 1 : a <= 39 ? 2 : a <= 49 ? 3 : a <= 59 ? 4 : 5;
 export const MEMBY = Object.fromEntries(MEMBERS.map(x => [x.code, x]));
-export const matchSt = (c, st) => !st || (st === 'processing' ? PROC.includes(c.st) : c.st === st);
+/* 'processing' is every claim not yet paid or rejected; 'moving' is only the ones with the insurer (being processed) */
+export const matchSt = (c, st) => !st || (st === 'processing' ? PROC.includes(c.st) : st === 'moving' ? ['Processing', 'Intimated'].includes(c.st) : c.st === st);
 export const decided = c => ['Approved','Paid','Rejected'].includes(c.st);
 export const apprM = c => decided(c) ? fmtM(c.appr) : '–';
 export const claimCsvRows = list => [['Claim','Received','Employee','Employee ID','Patient','Relation','Policy','Hospital or service','Type','Billed PKR','Approved PKR','Paid PKR','Paid from','Status'], ...list.map(c => [c.no, c.date + ' 2026', c.name, c.emp, c.patient, c.rel, polName(c.pol), c.hosp, c.type, c.billed, c.appr, c.paid, FUND[c.fund] || '', c.st])];

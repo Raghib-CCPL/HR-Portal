@@ -87,19 +87,19 @@ export function Combo({labels, bars = [], lines = [], axis, title, rows, int, fi
 }
 
 /* small line for a summary card: items [{v, label, title, rows}], the last point ringed */
-export function Spark({items, color = 'var(--accent)'}) {
+export function Spark({items, color = 'var(--series-b)', bare}) {
   const [ref, w] = useSize(), [on, setOn] = useState(null), uid = useId().replace(/:/g, '');
   const W = w || 260, H = 52, n = items.length, bw = W / n, lo = Math.min(...items.map(x => x.v)), hi = Math.max(lo + 1, ...items.map(x => x.v));
   const X = i => (i + .5) * bw, Y = v => 6 + (H - 10) * (1 - (v - lo) / (hi - lo)), P = items.map((x, i) => [X(i), Y(x.v)]), d = monoPath(P);
   return (
-    <div ref={ref} className="chart db-spark"><svg viewBox={`0 0 ${W} ${H + 16}`} role="group">
+    <div ref={ref} className="chart db-spark"><svg viewBox={`0 0 ${W} ${H + (bare ? 4 : 16)}`} role="group">
       <defs><Fade id={uid} color={color} from={.3} to={0} /></defs>
       <path className="ar" d={`${d}L${X(n - 1)} ${H}L${X(0)} ${H}Z`} fill={`url(#${uid})`} />
       <path className="ln" pathLength="1" d={d} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" />
       <path className="flow" pathLength="1" d={d} stroke={color} />
       {items.map((x, i) => <g key={x.label}>
         <circle className="pt" cx={P[i][0]} cy={P[i][1]} r={on === i ? 4.5 : i === n - 1 ? 3.5 : 0} fill={color} stroke="var(--surface)" strokeWidth="2" />
-        {(W >= 240 || n <= 6 || i % 2 === 0) && <text x={X(i)} y={H + 13} textAnchor="middle" fontSize="10" fill="var(--mute)">{x.label}</text>}
+        {!bare && (W >= 240 || n <= 6 || i % 2 === 0) && <text x={X(i)} y={H + 13} textAnchor="middle" fontSize="10" fill="var(--mute)">{x.label}</text>}
         <rect x={i * bw} y="0" width={bw} height={H + 16} fill="transparent" {...hit(x.title, x.rows, () => setOn(i), () => setOn(null))} />
       </g>)}
     </svg></div>
@@ -139,5 +139,13 @@ export function HBars({items, format, onPick}) {
       <span className="cc-bar"><span style={{width: v / max * 100 + '%', '--c': c || undefined}} /></span>
     </Tag>;
   })}</div>;
+}
+/* a half-circle of ticks, filled up to pct (0 to 100) */
+export function TickGauge({pct, color, label}) {
+  const n = 42, r = 140, cx = 150, cy = 150;
+  return <svg viewBox="0 0 300 158" role="img" aria-label={label}>{Array.from({length: n}, (_, i) => {
+    const a = Math.PI + (i + .5) / n * Math.PI, c = Math.cos(a), s = Math.sin(a), on = (i + .5) / n <= pct / 100;
+    return <line key={i} x1={cx + c * (r - 28)} y1={cy + s * (r - 28)} x2={cx + c * r} y2={cy + s * r} stroke={on ? color : 'var(--track)'} strokeWidth="6" strokeLinecap="round" />;
+  })}</svg>;
 }
 export const Legend = ({items}) => <div className="cc-legend">{items.map(([l, c]) => <span key={l}><i className="cc-key" style={{background: c}} />{l}</span>)}</div>;
