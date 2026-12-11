@@ -143,3 +143,12 @@ td.empty, .cc-empty { color: var(--mute); text-align: center; padding: 28px 16px
 @keyframes skel { to { background-position: -200% 0; } }
 @media (max-width: 760px) { .page-loading { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { .page-loading > * { animation: none; } }
+
+/* Recharts: the tooltip card sits in the chart, not fixed to the page; the running period's bar is faded */
+.chart--rc { position: relative; width: 100%; min-width: 0; }
+.chart--rc .recharts-wrapper { overflow: visible; }
+.chart--rc svg { overflow: visible; }
+.tip--chart { position: static; }
+.chart--rc .col--sofar { opacity: .4; }
+.chart--rc .recharts-surface:focus { outline: none; }
+.chart--rc .recharts-surface:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
