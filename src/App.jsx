@@ -2,7 +2,7 @@ import {useEffect, useState} from 'react';
 import Shell from './components/Shell.jsx';
 import {ModalHost, Toast} from './components/ui.jsx';
 import {TipHost, hideTip} from './components/charts.jsx';
-import {useData, useHash, parseHash, ui, closeModal} from './lib/store.js';
+import {useData, useHash, parseHash, ui, closeModal, isDemo, setDemo, toast} from './lib/store.js';
 import Login from './pages/Login.jsx';
 import Home from './pages/Home.jsx';
 import Claims from './pages/Claims.jsx';
@@ -33,6 +33,12 @@ export default function App() {
   const [Page, section] = ROUTES[view] || ROUTES.overview;
 
   useEffect(() => { closeModal(); hideTip(); scrollTo(0, 0); }, [hash]);
+  // the hidden demo switch: Alt+Shift+D, or ?demo=1 / ?demo=0 in the address once
+  useEffect(() => { const m = hash.match(/[?&]demo=([01])/); if (m && (m[1] === '1') !== isDemo()) setDemo(m[1] === '1'); }, [hash]);
+  useEffect(() => {
+    const key = e => { if (e.altKey && e.shiftKey && e.code === 'KeyD') { e.preventDefault(); setDemo(!isDemo()); toast(isDemo() ? 'Demo controls shown' : 'Demo controls hidden'); } };
+    addEventListener('keydown', key); return () => removeEventListener('keydown', key);
+  }, []);
 
   const signIn = () => { setSignedIn(true); if (!location.hash) location.hash = '#/overview'; };
   const signOut = () => { setSignedIn(false); history.replaceState(null, '', location.pathname); };

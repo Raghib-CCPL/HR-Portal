@@ -1,13 +1,14 @@
 import {useState} from 'react';
 import Icon from '../components/Icon.jsx';
 import mark from '../../assets/crescentcare-mark.png';
-import {toast} from '../lib/store.js';
+import {toast, useDemo} from '../lib/store.js';
 
 /* sign-in, look 4 (2026-12-11): light split; a faint large logo, a two-tone headline, the three points as small cards and the privacy note as a card */
 const POINTS = [['claim', 'blue', 'Every claim', 'Cashless and reimbursement, intimation to payment'], ['users', 'teal', 'Every member', 'Add, change and remove without paperwork'], ['heart', 'green', 'Health patterns', 'Grouped diagnosis trends, with what to check']];
 const COMPANIES = {'2001-004': 'Acme Textiles'}; // demo: the company a code belongs to
 
 export default function Login({onSignIn}) {
+  const demoOn = useDemo();
   const [f, set] = useState({code: '2001-004', email: 'hr@acmetextiles.example', pw: 'demo1234'});
   const [show, setShow] = useState(false);
   const bind = k => ({id: 'lg-' + k, value: f[k], required: true, onChange: e => set({...f, [k]: e.target.value})});
@@ -26,7 +27,7 @@ export default function Login({onSignIn}) {
       </section>
       <main className="login-body">
         <form className="login-form" onSubmit={e => { e.preventDefault(); onSignIn(); }}>
-          <div><h2 className="cc-page-title">Sign in</h2><span className="cc-sub">Demo: the details are filled in. Press Sign in.</span></div>
+          <div><h2 className="cc-page-title">Sign in</h2><span className="cc-sub">{demoOn ? 'Demo: the details are filled in. Press Sign in.' : 'Use the details from your welcome email.'}</span></div>
           <div className="lg-f"><label htmlFor="lg-code">Company code</label>
             <span className="lg-in"><Icon name="building" /><input {...bind('code')} autoComplete="off" aria-describedby={company ? 'lg-co' : undefined} />
               {company && <span className="lg-co" id="lg-co"><Icon name="check" />{company}</span>}</span></div>

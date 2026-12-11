@@ -3,11 +3,12 @@ import {Card, PageHeader, Tag, Note, Facts} from '../components/ui.jsx';
 import {ClaimsTable, BenefitsRef} from '../forms/RevisionForm.jsx';
 import * as S from '../data/seed.js';
 import * as R from '../data/requests.js';
-import {notify, go} from '../lib/store.js';
+import {notify, go, useDemo} from '../lib/store.js';
 
 const SIM = [['approve', 'Approve'], ['docs', 'Documents required'], ['reject', 'Reject']];
 
 export default function Revision({arg}) {
+  const demoOn = useDemo();
   const r = R.BRQ.find(x => x.id === arg);
   useEffect(() => { if (!r) go('#/requests?sec=benefit'); }, [r]);
   if (!r) return null;
@@ -40,7 +41,7 @@ export default function Revision({arg}) {
       <div className="cc-stack wide-gap">
         <Card title={`${e.name} · employee ${e.id}`} sub="For reference. The insurer chooses where to pay from."><BenefitsRef e={e} pols={R.reqPols(r)} /><a href={'#/person/' + e.id}>See the family's limits and claims</a></Card>
         <Card title="Actions"><div className="cc-stack">
-          {open.length > 0 && <><span className="cc-eyebrow">Demo: simulate the insurer's decision</span>
+          {demoOn && open.length > 0 && <><span className="cc-eyebrow">Demo: simulate the insurer's decision</span>
             {open.map(i => <div className="cc-stack tight" key={i.no}><b className="ink">{i.no}</b><div className="cc-row">
               {SIM.filter(([k]) => !(k === 'docs' && i.st === 'Documents required')).map(([k, l]) => <button type="button" key={k} className="cc-btn cc-btn--ghost cc-btn--sm" onClick={() => decide(i.no, k)}>{l}</button>)}</div></div>)}</>}
           <a className="cc-btn cc-btn--ghost" href="#/requests?sec=benefit">Back to all claim revisions</a>

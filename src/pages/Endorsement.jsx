@@ -4,7 +4,7 @@ import Icon from '../components/Icon.jsx';
 import EndorsementForm from '../forms/EndorsementForm.jsx';
 import * as S from '../data/seed.js';
 import * as R from '../data/requests.js';
-import {csv, pdf, toast, notify, openModal, closeModal, go} from '../lib/store.js';
+import {csv, pdf, toast, notify, openModal, closeModal, go, useDemo} from '../lib/store.js';
 
 function Withdraw({r, onYes}) {
   return <>
@@ -21,6 +21,7 @@ const NewEmployee = ({r}) => {
 };
 
 export default function Endorsement({arg}) {
+  const demoOn = useDemo();
   const r = R.ENDS.find(x => x.id === arg);
   const [reply, setReply] = useState('');
   useEffect(() => { if (!r) go('#/requests'); }, [r]);
@@ -68,7 +69,7 @@ export default function Endorsement({arg}) {
         <Card title="Actions"><div className="cc-stack">
           {r.st === 'Endorsed' && <button type="button" className="cc-btn cc-btn--secondary" onClick={() => pdf(`Endorsement letter ${r.endNo}`)}>Endorsement letter (PDF)</button>}
           {open && <button type="button" className="cc-btn cc-btn--secondary" onClick={withdraw}>Withdraw request</button>}
-          {['Sent', 'Under review'].includes(r.st) && <button type="button" className="cc-btn cc-btn--ghost" onClick={simulate}>Demo: simulate the insurer's response</button>}
+          {demoOn && ['Sent', 'Under review'].includes(r.st) && <button type="button" className="cc-btn cc-btn--ghost" onClick={simulate}>Demo: simulate the insurer's response</button>}
           {['Rejected', 'Withdrawn'].includes(r.st) && <button type="button" className="cc-btn cc-btn--secondary" onClick={() => openModal('New endorsement', <EndorsementForm type={r.type} emp={r.emp || ''} mode={r.mode} />, true)}>Send a new request</button>}
           <a className="cc-btn cc-btn--ghost" href="#/requests?sec=endorse">Back to all endorsements</a>
         </div></Card>

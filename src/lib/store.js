@@ -15,6 +15,12 @@ export function parseHash(hash) {
 }
 export const go = h => { location.hash = h; };
 
+/* demo controls (simulate the insurer, sign-in hint) are hidden; Alt+Shift+D, or #...?demo=1 once, shows or hides them */
+let demo = (() => { try { return localStorage.getItem('hrp-demo') === '1'; } catch { return false; } })();
+export const isDemo = () => demo;
+export function setDemo(on) { demo = on; try { localStorage.setItem('hrp-demo', on ? '1' : '0'); } catch { /* private mode */ } bump(); }
+export const useDemo = () => { useData(); return demo; };
+
 /* list filters outlive their page, so coming back shows the same list */
 export const saved = {};
 export const ui = {nav: 0, modal: null, toast: null};
