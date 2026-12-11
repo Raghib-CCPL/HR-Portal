@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {PageHeader} from '../components/ui.jsx';
+import {PageHeader, FileIcon} from '../components/ui.jsx';
 import Icon from '../components/Icon.jsx';
 
 /* [file, name, what it is for, size in KB, who uses it] */
@@ -18,6 +18,8 @@ const GROUPS = [
     ['change-of-plan-form', 'Change of plan form', 'Move an employee to another plan after a grade change', 15, 'For HR']]],
 ];
 const ICON = {panel: 'shield', claim: 'claim', cover: 'swap'};
+const SUM = {panel: 'Hospital, lab and pharmacy lists', claim: 'OPD, IPD and claim intimation', cover: 'Add or delete a dependent, change a plan'};
+const WHO = {panel: 'For employees', claim: 'For employees', cover: 'For HR'};
 const ALL = GROUPS.flatMap(g => g[3]);
 const size = kb => kb >= 1000 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB';
 const KEY = 'hrp-downloaded';
@@ -27,27 +29,30 @@ export default function Downloads() {
   const [tab, setTab] = useState('');
   const [done, setDone] = useState(readDone);
   const mark = file => { const next = [...new Set([...done, file])]; setDone(next); try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* private mode: lasts this visit */ } };
-  const groups = GROUPS.filter(g => !tab || g[0] === tab);
+  const open = GROUPS.find(g => g[0] === tab);
+  const files = open ? open[3].map(f => [open[0], ...f]) : GROUPS.flatMap(g => g[3].map(f => [g[0], ...f]));
 
-  return <>
+  return <div className="dlf">
     <PageHeader title="Downloads" sub="Panel lists and forms, as PDF" />
-    <div className="utabs" role="group" aria-label="Show">
-      <button type="button" aria-pressed={!tab} onClick={() => setTab('')}>All files<em>{ALL.length}</em></button>
-      {GROUPS.map(([k, l, , files]) => <button type="button" key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}<em>{files.length}</em></button>)}
+    <h2 className="dlf-h">Folders</h2>
+    <div className="dlf-folders">{GROUPS.map(([k, title, sub, list]) => {
+      const got = list.filter(f => done.includes(f[0])).length;
+      return <button type="button" key={k} className={`dlf-folder dlf-folder--${k}`} aria-pressed={tab === k} onClick={() => setTab(tab === k ? '' : k)} title={sub}>
+        <span className="dlf-who"><span className="dlf-ic" aria-hidden="true"><Icon name={ICON[k]} /></span>
+          <span><b>{title}</b><small>{WHO[k]}</small></span><span className="dlf-count">{list.length}</span></span>
+        <span className="dlf-latest"><b>{SUM[k]}</b>
+          <small>PDF · {size(list.reduce((t, f) => t + f[3], 0))} in all{got ? ` · ${got} downloaded` : ''}</small></span>
+      </button>; })}
     </div>
-    {groups.map(([k, title, sub, files]) => <section className="dlc-group" key={k} aria-labelledby={'dl-' + k}>
-      <div className="dlc-group__head"><span className="dlc-group__icon" aria-hidden="true"><Icon name={ICON[k]} /></span><div><h2 id={'dl-' + k}>{title}</h2><p>{sub}</p></div></div>
-      <div className="dlc-grid">{files.map(([file, name, note, kb, who]) => { const got = done.includes(file);
-        return <article className={`dlc-file${got ? ' is-done' : ''}`} key={file}>
-          <div className="dlc-file__top">
-            <span className="dlc-doc" aria-hidden="true"><span>PDF</span></span>
-            <span className="dlc-who">{who}</span>
-          </div>
-          <h3>{name}</h3>
-          <p>{note}</p>
-          <div className="dlc-file__meta"><span>PDF · {size(kb)}</span>{got && <span className="dlc-got"><Icon name="check" />Downloaded</span>}</div>
-          <a className={`cc-btn ${got ? 'cc-btn--secondary' : 'cc-btn--primary'} dlc-btn`} href={`downloads/${file}.pdf`} download={`CrescentCare ${name}.pdf`} onClick={() => mark(file)} aria-label={`Download ${name} (PDF, ${size(kb)})`}><Icon name="download" />{got ? 'Download again' : 'Download'}</a>
-        </article>; })}</div>
-    </section>)}
-  </>;
+    <div className="dlf-files-h"><h2 className="dlf-h">{open ? open[1] : 'All files'}</h2>
+      {open && <button type="button" className="cc-btn cc-btn--ghost cc-btn--sm" onClick={() => setTab('')}>Show all {ALL.length} files</button>}</div>
+    <ul className="dlf-files">{files.map(([k, file, name, note, kb]) => { const got = done.includes(file);
+      return <li key={file}><a className={`dlf-file dlf-file--${k}`} href={`downloads/${file}.pdf`} download={`CrescentCare ${name}.pdf`} onClick={() => mark(file)} aria-label={`Download ${name} (PDF, ${size(kb)})`}>
+        <FileIcon kind="pdf" />
+        <span className="dlf-file__t"><b>{name}</b><small>{note}</small></span>
+        <span className="dlf-file__d">{got ? <span className="dlf-got"><Icon name="check" />Downloaded</span> : size(kb)}</span>
+        <span className="dlf-file__btn" aria-hidden="true"><Icon name="download" /></span>
+      </a></li>; })}
+    </ul>
+  </div>;
 }

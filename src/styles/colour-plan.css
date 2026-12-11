@@ -758,3 +758,42 @@ svg.dlm__kind .fi-text { fill: #fff; font: 800 8.2px/1 var(--font-sans); letter-
 .type-card__ic svg, .who-card__tick svg, .modal__x svg, .form-foot svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .who-card__tick svg { stroke-width: 2.6; }
 .ef-sec .ep-search { margin: 0; width: 100%; max-width: none; } .ef-sec > .cc-stack { padding: 0; margin: 0; }
+
+/* Downloads like the member portal's My health (2026-12-11): folder cards on top, the files as a list below */
+.dlf { display: flex; flex-direction: column; gap: 12px; }
+.dlf-h { margin: 6px 0 0; font-size: 18px; font-weight: 700; color: var(--ink); }
+.dlf-folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.dlf-folder { --p: var(--accent); --p-tint: color-mix(in srgb, var(--accent) 12%, var(--surface)); position: relative; display: grid; gap: 12px; margin-top: 9px; padding: 16px; text-align: left; font: inherit; color: var(--ink); cursor: pointer;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 18px; border-top-left-radius: 4px; box-shadow: var(--shadow-card); transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease; }
+.dlf-folder--claim { --p: var(--teal); --p-tint: var(--teal-soft); }
+.dlf-folder--cover { --p: var(--warn); --p-tint: var(--warn-soft); }
+.dlf-folder::before { content: ""; position: absolute; left: -1px; top: -9px; width: 84px; height: 9px; border-radius: 10px 10px 0 0; background: var(--p); }
+.dlf-folder:hover { border-color: var(--p); transform: translateY(-2px); box-shadow: 0 12px 24px -18px rgba(0, 0, 0, .45); }
+.dlf-folder[aria-pressed="true"] { border-color: var(--p); box-shadow: 0 0 0 3px color-mix(in srgb, var(--p) 18%, transparent); }
+.dlf-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.dlf-who > span:nth-child(2) { flex: 1; min-width: 0; display: grid; line-height: 1.3; }
+.dlf-who b { font-size: 16px; font-weight: 700; }
+.dlf-who small, .dlf-latest small { font-size: 12.5px; color: var(--mute); }
+.dlf-ic { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--p-tint); color: var(--p); }
+.dlf-ic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.dlf-count { min-width: 30px; height: 30px; padding: 0 8px; border-radius: 99px; display: grid; place-items: center; background: var(--p-tint); color: var(--ink); font-size: 13px; font-weight: 700; }
+.dlf-latest { display: grid; gap: 2px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.dlf-latest b { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dlf-files-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.dlf-files-h .dlf-h { margin: 0; }
+.dlf-files { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 10px; }
+.dlf-file { display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 10px 12px 10px 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); text-decoration: none; transition: border-color .2s ease, box-shadow .2s ease; }
+.dlf-file:hover { border-color: var(--accent); text-decoration: none; box-shadow: var(--shadow-card); }
+.dlf-file svg.dlm__kind { width: 32px; height: 38px; flex: none; }
+.dlf-file__t { flex: 1; min-width: 0; display: grid; gap: 2px; line-height: 1.3; }
+.dlf-file__t b { font-size: 14px; font-weight: 600; }
+.dlf-file__t b, .dlf-file__t small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dlf-file__t small { font-size: 12.5px; color: var(--mute); }
+.dlf-file__d { flex: none; font-size: 12.5px; color: var(--mute); }
+.dlf-got { display: inline-flex; align-items: center; gap: 4px; color: var(--success-ink); font-weight: 600; }
+.dlf-got svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.dlf-file__btn { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); color: var(--ink); transition: background-color .2s ease, color .2s ease; }
+.dlf-file__btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dlf-file:hover .dlf-file__btn { background: var(--accent); color: #fff; }
+@media (max-width: 520px) { .dlf-files { grid-template-columns: minmax(0, 1fr); } .dlf-file__d { display: none; } }
+@media (prefers-reduced-motion: reduce) { .dlf-folder, .dlf-file, .dlf-file__btn { transition: none; } .dlf-folder:hover { transform: none; } }
