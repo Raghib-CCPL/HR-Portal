@@ -7,7 +7,8 @@ import * as R from '../data/requests';
 import type {FormState} from '../data/requests';
 import type {Employee, EnType, PolId} from '../api/schema';
 import {useSendEndorsement} from '../api/queries';
-import {toast, csv, closeModal, go} from '../lib/store';
+import {toast, csv, go} from '../lib/store';
+import {Stepper, Part, useLeaveGuard} from './FormFrame';
 
 /* an attached file, with a link to open it on this screen */
 type Attached = {name: string, size: number, url: string};
@@ -105,7 +106,7 @@ export default function EndorsementForm({type: type0 = 'add', emp: emp0 = '', mo
     ...(type === 'mod' && emp ? selfRecord(emp) : {}),
   });
   const [s, setS] = useState((): State => ({type: type0, mode: mode0, emp: emp0, ...blank(type0, emp0)}));
-  const [error, setError] = useState('');
+  const [error, setError] = useState(''), guard = useLeaveGuard();
   const patch = (p: Partial<State> | ((old: State) => Partial<State>)) => { setError(''); setS(old => ({...old, ...(typeof p === 'function' ? p(old) : p)})); };
   const policyLevel = R.POLICY_LEVEL.includes(s.type), form = s.mode === 'form';
   const e = s.emp ? R.empOf(s.emp) : null;
@@ -126,7 +127,7 @@ export default function EndorsementForm({type: type0 = 'add', emp: emp0 = '', mo
     const r = R.enBuild(s);
     if (typeof r === 'string') return setError(r);
     send.mutate(r, {
-      onSuccess: sent => { closeModal(); toast(`Endorsement ${sent.id} sent to CrescentCare and the insurer.`); go('#/endorsement/' + sent.id); },
+      onSuccess: sent => { guard.sent(); toast(`Endorsement ${sent.id} sent to CrescentCare and the insurer.`); go('#/endorsement/' + sent.id); },
       onError: err => setError(err.message),
     });
   };
@@ -208,28 +209,30 @@ export default function EndorsementForm({type: type0 = 'add', emp: emp0 = '', mo
   }
 
   return (
-    <form className="cc-stack form" onSubmit={submit}>
-      <div className="ef-sec">
-        <div className="ef-head"><span className="ef-label" id="efType">Request type</span><Seg label="How to send it" value={s.mode} onChange={mode => patch({mode})} options={[['online', 'Fill in online'], ['form', 'Upload a form']]} /></div>
-        <div className="type-grid" role="radiogroup" aria-labelledby="efType" onKeyDown={ev => {
+    <form className="form" onSubmit={submit} onInput={guard.onInput}>
+      <Stepper at={ready ? 2 : 1} steps={[['Request type', 'What is changing'], [policyLevel ? 'Policy' : 'Employee', policyLevel ? 'Which policy' : 'Who it is for'], ['Details', form ? 'The completed form' : 'What to change'], ['Send', 'To the insurer']]} />
+      <Part title="Request type" sub={<>Fields marked <span className="a-req">*</span> are required.</>} actions={<Seg label="How to send it" value={s.mode} onChange={mode => patch({mode})} options={[['online', 'Fill in online'], ['form', 'Upload a form']]} />}>
+        <div className="type-grid" role="radiogroup" aria-label="Request type" onKeyDown={ev => {
           const d = ({ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1} as Record<string, number>)[ev.key]; if (!d) return; ev.preventDefault();
           const i = (TYPES.findIndex(t => t[0] === s.type) + d + TYPES.length) % TYPES.length; changeType(TYPES[i][0]); (ev.currentTarget.children[i] as HTMLElement).focus(); }}>
           {TYPES.map(([v, icon, l]) => <button type="button" key={v} className="type-card" role="radio" aria-checked={s.type === v} tabIndex={s.type === v ? 0 : -1} title={R.EN_TYPES[v]} onClick={() => s.type !== v && changeType(v)}>
             <span className="type-card__ic" aria-hidden="true"><Icon name={icon} /></span><span>{l}</span></button>)}
         </div>
-      </div>
       {choice && <div className="ef-sec"><span className="ef-label">{choice[0]}</span><div className="who-grid" role="radiogroup" aria-label={choice[0]}>
         {choice[1].map(([v, icon, t, sub]) => <button type="button" key={v} className="who-card" role="radio" aria-checked={s.who === v} onClick={() => pickWho(v)}>
           <span className="dlicon" aria-hidden="true"><Icon name={icon} /></span><span className="cc-item__text"><span className="cc-item__title">{t}</span><span className="cc-sub">{sub}</span></span>
           <span className="who-card__tick" aria-hidden="true"><Icon name="check" /></span></button>)}
       </div></div>}
       {needsEmp && <div className="ef-sec"><span className="ef-label">Employee</span><EmployeePicker emp={s.emp} onPick={pickEmp} /></div>}
+      </Part>
+      {ready && <Part title="Details" sub={`${R.EN_TYPES[s.type]}${e ? ' for ' + e.name : ''}`}>
       {body}
       {showEff && <div className="fgrid2"><Field label="Effective date" required><input type="date" required value={s.eff} onChange={ev => patch({eff: ev.target.value})} /></Field></div>}
+      </Part>}
       {error && <span className="err" role="alert">{error}</span>}
       <div className="form-foot">
         <span className="form-foot__note"><Icon name="mail" />Goes to CrescentCare and the insurer</span>
-        <button className="cc-btn cc-btn--secondary" type="button" onClick={closeModal}>Cancel</button>
+        <button className="cc-btn cc-btn--secondary" type="button" onClick={() => go('#/requests?sec=endorse')}>Cancel</button>
         <button className="cc-btn cc-btn--primary" type="submit">Send request<Icon name="arrowRight" /></button>
       </div>
     </form>

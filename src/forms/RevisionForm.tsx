@@ -6,7 +6,8 @@ import * as R from '../data/requests';
 import type {Opt} from '../data/requests';
 import type {Employee, PolId, RevItem} from '../api/schema';
 import {useSendRevision} from '../api/queries';
-import {toast, closeModal, go} from '../lib/store';
+import {toast, go} from '../lib/store';
+import {Stepper, Part, useLeaveGuard} from './FormFrame';
 
 const num = (v: string | number) => Number(String(v).replace(/[, ]/g, ''));
 
@@ -45,7 +46,7 @@ export default function RevisionForm({claimNo}: {claimNo?: string}) {
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [opts, setOpts] = useState<Opt[]>(['other', 'pool', 'exg']);
   const [text, setText] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState(''), guard = useLeaveGuard();
 
   const emps = S.EMP.filter(e => R.OVER.some(c => c.emp === e.id));
   const label = (e: Employee) => S.EMP.filter(x => x.name === e.name).length > 1 ? `${e.name} · ${e.id}` : e.name;
@@ -65,17 +66,21 @@ export default function RevisionForm({claimNo}: {claimNo?: string}) {
     if (!chosen.length) return setError('Tick at least one option the insurer can choose from.');
     if (chosen.length === 1 && chosen[0] === 'exg' && text.trim().length < 10) return setError('When ex-gratia is the only option, add a note explaining why.');
     send.mutate({emp, items: sent, opts: chosen, note: text.trim()}, {
-      onSuccess: r => { closeModal(); toast(`Request ${r.id} sent to the insurer and emailed to ${R.INS_EMAIL}.`); go('#/benefit/' + r.id); },
+      onSuccess: r => { guard.sent(); toast(`Request ${r.id} sent to the insurer and emailed to ${R.INS_EMAIL}.`); go('#/benefit/' + r.id); },
       onError: err => setError(err.message),
     });
   };
   const SUBS: Record<Opt, string> = {other: 'A benefit on the same policy whose limit is not used yet', pool: noPool ? 'These policies have no corporate pool' : 'The insurer checks what the pool can cover', exg: "A one-off payment outside the policy, at the insurer's discretion"};
 
   return (
-    <form className="cc-stack form" onSubmit={submit}>
+    <form className="form" onSubmit={submit} onInput={guard.onInput}>
+      <Stepper at={!e ? 0 : items.length ? 2 : 1} steps={[['Employee', 'Who asked'], ['Claims', 'What was not covered'], ['Options', 'Where it can be paid from'], ['Send', 'To the insurer']]} />
+      <Part title="Employee" sub={<>Fields marked <span className="a-req">*</span> are required.</>}>
       <Field label="Employee" required><Select required className="" value={emp} onChange={v => { setEmp(v); setTicked([]); setAmounts({}); setError(''); }} options={[['', `Choose one of ${emps.length} employees with a claim cut by a limit`], ...emps.map((x): Option => [x.id, label(x)])]} /></Field>
+      </Part>
       {e && <>
-        <fieldset className="ef-sec"><legend className="ef-label">Claims cut by a limit</legend>
+        <Part title="Claims cut by a limit" sub="Tick the claims to send back, then set the amount for each.">
+        <fieldset className="ef-sec"><legend className="sr-only">Claims cut by a limit</legend>
           {list.map(c => { const busy = !R.brFree(c), r = busy ? R.brOf(c.no) : undefined; return <label key={c.no} className={`chk rv-row${busy ? ' off' : ''}`}>
             <input type="checkbox" disabled={busy} checked={ticked.includes(c.no)} onChange={x => toggle(setTicked, c.no, x.target.checked)} />
             <span className="rv-row__main"><b>{c.patient} <span>({c.rel})</span></b><small>{c.no} · {c.date} · {c.hosp} · {S.POL.find(p => p.id === c.pol)!.short}</small></span>
@@ -87,17 +92,20 @@ export default function RevisionForm({claimNo}: {claimNo?: string}) {
           <span className="rv-total">Total requested <b>PKR {S.fmt(items.reduce((s, i) => s + (num(i.amt) || 0), 0))}</b></span>
           <span className="cc-eyebrow">For reference</span><BenefitsRef e={e} pols={[...new Set(items.map(i => R.claimOf(i.no).pol))]} />
         </>}
-        <fieldset className="ef-sec"><legend className="ef-label">Options the insurer can choose from</legend><div className="rv-opts">
+        </Part>
+        <Part title="Options" sub="What the insurer can choose to pay from.">
+        <fieldset className="ef-sec"><legend className="sr-only">Options the insurer can choose from</legend><div className="rv-opts">
           {(Object.entries(R.OPTS) as [Opt, string][]).map(([k, l]) => <label key={k} className={`chk rv-opt${k === 'pool' && noPool ? ' off' : ''}`}>
             <input type="checkbox" disabled={k === 'pool' && noPool} checked={chosen.includes(k)} onChange={x => toggle(setOpts, k, x.target.checked)} />
             <span><b>{l}</b><small>{SUBS[k]}</small></span></label>)}
         </div></fieldset>
         <Field label="Note to the insurer"><textarea value={text} onChange={x => setText(x.target.value)} placeholder="What the employee asked for and why you support it" /></Field>
+        </Part>
       </>}
       {error && <span className="err" role="alert">{error}</span>}
       <div className="form-foot">
         <span className="form-foot__note" title={`${R.INS_EMAIL}, copy to ${R.HR_EMAIL}`}><Icon name="mail" />Emailed to the insurer, copy to HR</span>
-        <button className="cc-btn cc-btn--secondary" type="button" onClick={closeModal}>Cancel</button>
+        <button className="cc-btn cc-btn--secondary" type="button" onClick={() => go('#/requests?sec=benefit')}>Cancel</button>
         <button className="cc-btn cc-btn--primary" type="submit">Forward to the insurer<Icon name="arrowRight" /></button>
       </div>
     </form>
