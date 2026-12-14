@@ -1,21 +1,24 @@
-/* CCPL ERP design tokens, transcribed from CCPL_ERP_Design_System.pdf (pages 6 to 12), in the look of the CrescentCare
-   member portal (2026-12-11): Instrument Sans for everything (figures in tabular digits, no typewriter font), solid
-   blue main buttons, a white floating side menu, and the member portal's charcoal dark mode.
+/* CCPL ERP design tokens, transcribed from CCPL_ERP_Design_System.pdf (pages 6 to 12) and matched to the company's
+   Third Party Administration System (2026-12-14): Instrument Sans for text, IBM Plex Mono for small labels and table
+   figures, pale blue main buttons, a near-black navy dark mode.
    Light by default; dark under [data-theme="dark"]. Never use a literal colour in a screen: add a token here. */
 :root {
   --font-sans: "Instrument Sans Variable", "Instrument Sans", system-ui, sans-serif;
-  --font-mono: "Instrument Sans Variable", "Instrument Sans", system-ui, sans-serif; /* figures use tabular digits instead */
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+
+  /* the brand strip across the very top of the page */
+  --brand-red: #e8402f; --brand-green: #2aa14a; --brand-navy: #2d3e9c;
 
   /* ground and surfaces */
   --bg: #f3f6fb; --hero: #e7eff9; --hero-dots: rgba(45,111,200,.11); --hero-line: rgba(18,26,38,.08);
   --surface: #ffffff; --surface-2: #f5f8fc; --line: #dde6f2; --hair: #edf2f8;
-  --panel: rgba(255,255,255,.8); --panel-line: #d3e1f2; --field: #ffffff; --field-line: #cfd9e6;
+  --panel: rgba(255,255,255,.8); --panel-line: #d3e1f2; --field: #ffffff; --field-line: #8a9bb0;
   /* text */
   --ink: #121a26; --body: #434c58; --mute: #5b6573;
   /* accent: the one mid blue */
   --accent: #2d6fc8; --accent-ink: #2d6fc8; --on-accent: #ffffff;
   --soft: #cfe4fb; --soft-line: #93b4dc; --on-soft: #121a26;
-  --sky: #93b4dc; --sky-2: #c9dff7; --bar-dim: #d5dce6; --track: #eaf1f9;
+  --sky: #93b4dc; --sky-2: #c9dff7; --bar-dim: #c9dff7; --track: #eaf1f9;
   /* teal: claims */
   --teal: #0e6e7a; --teal-soft: #e3f3f5; --teal-ink: #0a5560; --on-teal: #ffffff;
   /* state triads: mark, tint, text on the tint */
@@ -40,9 +43,8 @@
   --zone-ok: #eaf1f9; --zone-w: #fdf1e4; --zone-d: #f9e8e7; --marker: #121a26; --dot-ring: #ffffff;
   --ai-bg: #0a5560; --ai-line: rgba(10,85,96,0); --badge: #b0322b; --on-badge: #ffffff;
 
-  /* the side menu: a white card, quiet grey-blue items, the open page a solid blue pill (as in the member portal) */
-  --nav-bg: var(--surface); --nav-ink: var(--mute); --nav-mute: var(--mute); --nav-strong: var(--ink); --nav-hover: rgba(45,111,200,.08); --logo-chip: transparent;
-  --accent-hover: #2560b0;
+  --nav-hover: rgba(45,111,200,.08);
+  --accent-hover: #2560b0; --soft-hover: #bcd9f8;
 
   /* spacing */
   --space-gutter: 28px; --space-section: 28px; --space-row: 24px; --space-card: 22px;
@@ -50,46 +52,47 @@
   /* radius */
   --radius-card: 18px; --radius-tile: 14px; --radius-stat: 12px; --radius-control: 10px; --radius-nav: 12px; --radius-menu: 22px; --radius-swatch: 3px; --radius-pill: 999px;
   /* shadow */
-  --shadow-card: 0 1px 2px rgba(18,26,38,.04), 0 8px 24px -16px rgba(18,26,38,.14);
+  --shadow-card: 0 1px 2px rgba(18,26,38,.04), 0 18px 36px -26px rgba(18,26,38,.28);
   --shadow-hover: 0 2px 4px rgba(18,26,38,.05), 0 16px 32px -18px rgba(18,26,38,.22);
   --shadow-menu: 0 1px 2px rgba(18,26,38,.04), 0 16px 36px -18px rgba(27,43,76,.22);
   --shadow-popover: 0 24px 48px -24px rgba(18,26,38,.32), 0 4px 12px -6px rgba(18,26,38,.1);
   --shadow-ribbon: 0 24px 48px -28px rgba(18,26,38,.4);
   --shadow-panel: 0 14px 34px -22px rgba(29,61,110,.45);
-  --watermark-opacity: .06;
+  --watermark-opacity: .12;
+  /* heights of the sticky top: brand strip, header, tabs */
+  --strip-h: 3px; --head-h: 62px; --tabs-h: 44px; --top-h: 109px;
 }
 [data-theme="dark"] {
-  /* the member portal's dark mode: charcoal greys with no blue in them, white headings, nearly invisible borders,
-     a calm blue for buttons (#2f5dc2) and a lighter one for links and icons (#6f9eef) */
-  --bg: #121418; --hero: #1b1e25; --hero-dots: rgba(255,255,255,.04); --hero-line: rgba(255,255,255,.06);
-  --surface: #1b1e25; --surface-2: #23272f; --line: rgba(255,255,255,.12); --hair: rgba(255,255,255,.08);
-  --panel: rgba(255,255,255,.03); --panel-line: rgba(255,255,255,.1); --field: #23272f; --field-line: rgba(255,255,255,.18);
-  --ink: #ffffff; --body: #d6d8de; --mute: #9aa0ab;
-  --accent: #2f5dc2; --accent-ink: #6f9eef; --on-accent: #ffffff; --accent-hover: #3a6bd4;
-  --soft: color-mix(in srgb, #2f5dc2 22%, #1b1e25); --soft-line: color-mix(in srgb, #2f5dc2 45%, #1b1e25); --on-soft: #cbe9fd;
-  --sky: #6f9eef; --sky-2: color-mix(in srgb, #2f5dc2 18%, #1b1e25); --bar-dim: #3d434e; --track: #2a2e37;
-  --teal: #3fb3bf; --teal-soft: rgba(63,179,191,.14); --teal-ink: #86d6de; --on-teal: #04161a;
-  --success: #3fbf83; --success-soft: rgba(63,191,131,.14); --success-ink: #86dfb2;
-  --warn: #e8944f; --warn-soft: rgba(232,148,79,.14); --warn-ink: #f4b47f;
-  --danger: #ef6a5f; --danger-soft: rgba(239,106,95,.14); --danger-ink: #f7a39a; --on-danger: #1a0605;
-  --grey: #6b717c; --focus: #6f9eef; --tip: #2a2e37; --on-tip: #ffffff;
-  --series-a: #6f9eef; --series-b: #5fbcc6; --glow-a: rgba(111,158,239,.45); --glow-b: rgba(95,188,198,.45); --spark-dim: rgba(111,158,239,.35);
-  --r1: #a9c6f5; --r2: #85adf0; --r3: #6f9eef; --r4: #4f7fd6; --r5: #3b65b4; --r6: #2c4d8a;
+  /* sampled from the Third Party Administration System's dark mode */
+  --bg: #0c131d; --hero: #070c14; --hero-dots: rgba(147,180,220,.07); --hero-line: rgba(147,180,220,.12);
+  --surface: #121a26; --surface-2: #172131; --line: #222e40; --hair: #1d2838;
+  --panel: rgba(18,26,38,.8); --panel-line: #222e40; --field: #0f1722; --field-line: #4a5c75;
+  --ink: #f3f6fb; --body: #c3ccd9; --mute: #93a0b3;
+  --accent: #5b9cf0; --accent-ink: #7fb2f5; --on-accent: #0c131d; --accent-hover: #74abf3;
+  --soft: #cfe4fb; --soft-line: #93b4dc; --on-soft: #121a26; --soft-hover: #e1eefc;
+  --sky: #93b4dc; --sky-2: #1d3350; --bar-dim: #2c4468; --track: #1d2838;
+  --teal: #3fb3bf; --teal-soft: #14303a; --teal-ink: #86d6de; --on-teal: #04161a;
+  --success: #3fbf83; --success-soft: #183133; --success-ink: #86dfb2;
+  --warn: #e8944f; --warn-soft: #302b2c; --warn-ink: #f4b47f;
+  --danger: #ef6a5f; --danger-soft: #31252e; --danger-ink: #f7a39a; --on-danger: #1a0605;
+  --grey: #66758b; --focus: #93b4dc; --tip: #24364f; --on-tip: #ffffff;
+  --glint: rgba(255,255,255,.35);
+  --series-a: #5b9cf0; --series-b: #3fb3bf; --glow-a: rgba(91,156,240,.4); --glow-b: rgba(63,179,191,.4); --spark-dim: rgba(91,156,240,.35);
+  --r1: #a9c6f5; --r2: #85adf0; --r3: #5b9cf0; --r4: #4f7fd6; --r5: #3b65b4; --r6: #2c4d8a;
   --tm1: #5cc4cf; --tm2: #3a9ea9; --tm3: #1f6f78; --tm4: #1a5a62; --tm5: #164a51; --tm6: #133d44;
   --tm-t1: #04161a; --tm-t2: #04161a; --tm-t3: #e6f6f8;
-  --st-proc: #8f98a6; --slate-soft: rgba(255,255,255,.07); --slate-ink: #c3c8d1; --neutral-icon: #23272f;
-  --age1: #6f9eef; --age2: #4f7fd6; --age3: #a8743f; --age4: #e8944f; --age5: #ef6a5f;
-  --gauge-track: rgba(255,255,255,.12); --zone-warn: rgba(232,148,79,.6); --zone-danger: rgba(239,106,95,.65);
-  --zone-ok: #23272f; --zone-w: rgba(232,148,79,.13); --zone-d: rgba(239,106,95,.14); --marker: #ffffff; --dot-ring: #1b1e25;
-  --ai-bg: #0f3a41; --ai-line: rgba(95,188,198,.25); --badge: #b0322b;
-  --nav-hover: rgba(255,255,255,.06);
-  --shadow-card: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px -16px rgba(0,0,0,.6);
-  --shadow-hover: 0 2px 4px rgba(0,0,0,.35), 0 16px 32px -18px rgba(0,0,0,.75);
+  --st-proc: #8494ac; --slate-soft: #1c2738; --slate-ink: #c3ccd9; --neutral-icon: #172131;
+  --age1: #5b9cf0; --age2: #4f7fd6; --age3: #a8743f; --age4: #e8944f; --age5: #ef6a5f;
+  --gauge-track: #222e40; --zone-warn: rgba(232,148,79,.6); --zone-danger: rgba(239,106,95,.65);
+  --zone-ok: #172131; --zone-w: #302b2c; --zone-d: #31252e; --marker: #ffffff; --dot-ring: #121a26;
+  --ai-bg: #0f3a41; --ai-line: rgba(95,188,198,.25); --badge: #c43b33;
+  --nav-hover: #172131;
+  --shadow-card: none;
+  --shadow-hover: 0 16px 32px -18px rgba(0,0,0,.75);
   --shadow-menu: 0 16px 36px -18px rgba(0,0,0,.7);
   --shadow-popover: 0 24px 48px -20px rgba(0,0,0,.85), 0 4px 12px -6px rgba(0,0,0,.5);
-  --shadow-ribbon: 0 24px 48px -24px rgba(0,0,0,.8);
-  --shadow-panel: none;
-  --scrim: rgba(6,7,9,.66);
-  --watermark-opacity: .05;
+  --shadow-ribbon: none; --shadow-panel: none;
+  --scrim: rgba(4,7,12,.7);
+  --watermark-opacity: .14;
   color-scheme: dark;
 }
