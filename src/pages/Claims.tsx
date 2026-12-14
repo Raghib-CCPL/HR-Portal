@@ -1,5 +1,5 @@
-import {useState, type CSSProperties} from 'react';
-import {Card, PageHeader, List, ListRow, ListAvatar, Tag, Pager, ChipSelect, CountUp, share, DownloadMenu, type Option} from '../components/ui';
+import {useState} from 'react';
+import {Card, PageHeader, FilterCard, StatCards, Table, Row, OpenCell, Tag, Pager, ChipSelect, share, DownloadMenu, type Option, type Tone} from '../components/ui';
 import Icon from '../components/Icon';
 import * as S from '../data/seed';
 import {WB_GROUPS, wbDx} from '../data/wellbeing';
@@ -12,26 +12,26 @@ type Filters = {st: string, pol: string, rel: string, type: string, fund: string
 const INIT: Filters = {st: '', pol: '', rel: '', type: '', fund: '', dx: '', who: '', q: '', page: 0};
 type Report = 'processed' | 'submitted' | 'all';
 const REPORTS: [Report, string][] = [['processed', 'Processed claims'], ['submitted', 'Submitted claims (in process)'], ['all', 'All claims']];
-/* the status tabs and cards: [filter, label, colour] */
-const STATUS: [string, string, string][] = [['moving', 'Being processed', 'var(--st-proc)'], ['Documents pending', 'Documents pending', 'var(--st-docs)'], ['Approved', 'Approved, not paid', 'var(--st-appr)'], ['Paid', 'Paid', 'var(--st-paid)'], ['Rejected', 'Rejected', 'var(--st-rej)']];
+/* the status figures: [filter, label, tone] */
+const STATUS: [string, string, Tone][] = [['moving', 'Being processed', ''], ['Documents pending', 'Documents pending', 'warn'], ['Approved', 'Approved, not paid', 'teal'], ['Paid', 'Paid', 'ok'], ['Rejected', 'Rejected', 'err']];
 const matches = (f: Filters) => (c: Claim) => S.matchSt(c, f.st) && (!f.pol || c.pol === f.pol) && (!f.rel || c.rel === f.rel) && (!f.type || c.type === f.type) && (!f.fund || c.fund === f.fund)
   && (!f.dx || wbDx(c).g === f.dx) && (!f.who || (f.who === 'emp') === (c.rel === 'Self')) && (!f.q || c.no.toLowerCase().includes(f.q.toLowerCase()));
 
-/* the amount a row shows: what was paid, else what was approved, else what was billed */
-const money = (c: Claim): [number, string] => c.st === 'Paid' ? [c.paid, `Paid · ${S.fmt(c.billed)} billed`] : c.st === 'Approved' ? [c.appr, `Approved · ${S.fmt(c.billed)} billed`]
-  : c.st === 'Rejected' ? [c.billed, 'Billed, not covered'] : [c.billed, 'Billed'];
-/* own: the list sits on the patient's own page, so the rows lead with the hospital instead of the name */
-export function ClaimRows({list, own}: {list: Claim[], own?: boolean}) {
-  return list.map(c => { const [n, note] = money(c); return <ListRow key={c.no} href={'#/claim/' + c.no} tone={c.st === 'Documents pending' ? 'warn' : c.st === 'Rejected' ? 'err' : ''}
-    av={own ? <span className="cc-avatar cc-avatar--md hl-ic" aria-hidden="true"><Icon name="claim" /></span> : <ListAvatar name={c.name} />}
-    name={own ? c.hosp : c.name} sub={own ? `${c.no} · received ${c.date}` : c.rel === 'Self' ? `${c.emp} · Self` : `${c.emp} · ${c.patient} (${c.rel})`}
-    what={own ? (c.type === 'Pre-auth' ? 'Pre-auth (cashless)' : c.type) : <>{c.type === 'Pre-auth' ? 'Pre-auth (cashless)' : c.type}<span className="hl-dot">·</span>{c.hosp}</>}
-    whatSub={own ? c.care + (c.fund === 'pool' ? ' · corporate pool' : '') : `${c.no} · received ${c.date}${c.fund === 'pool' ? ' · corporate pool' : ''}`}
-    amt={'PKR ' + S.fmt(n)} amtSub={note} status={<Tag st={c.st} />} />; });
+export const typeName = (c: Claim) => c.type === 'Pre-auth' ? 'Pre-auth (cashless)' : c.type;
+/* own: the table sits on the patient's own page, so it leaves the name out */
+export function ClaimTable({list, own}: {list: Claim[], own?: boolean}) {
+  return <Table empty="No claims match these filters." heads={['Claim no.', ...(own ? [] : ['Patient']), 'Received', 'Type', 'Hospital or service', 'Status', '#Billed (PKR)', '#Approved (PKR)', '#Paid (PKR)', '']}>
+    {list.map(c => <Row key={c.no} href={'#/claim/' + c.no}>
+      <td className="m">{c.no}</td>
+      {!own && <td className="strong">{c.patient}<small>{c.rel === 'Self' ? `Employee ${c.emp}` : `${c.rel} of ${c.name} · ${c.emp}`}</small></td>}
+      <td>{c.date}</td><td>{typeName(c)}{c.fund === 'pool' && <small>Corporate pool</small>}</td><td className="wrap">{c.hosp}</td><td><Tag st={c.st} /></td>
+      <td className="num">{S.fmtM(c.billed)}</td><td className="num">{S.apprM(c)}</td><td className="num">{c.st === 'Paid' ? S.fmtM(c.paid) : '–'}</td>
+      <OpenCell href={'#/claim/' + c.no} what={'claim ' + c.no} /></Row>)}
+  </Table>;
 }
 
 export default function Claims({query}: PageProps) {
-  const [f, set] = useFilters<Filters>('claims', INIT, query && {...INIT, ...Object.fromEntries(query)});
+  const [f, set] = useFilters<Filters>('claims', INIT, query && {...INIT, ...Object.fromEntries([...query].filter(([k]) => k in INIT))});
   const [report, setReport] = useState<Report>('processed');
   const list = S.CLAIMS.filter(matches(f)), page = Math.min(f.page, Math.max(0, Math.ceil(list.length / PER) - 1));
   const dxName = f.dx ? (WB_GROUPS[f.dx]?.n || f.dx) : '', who = f.who ? (f.who === 'emp' ? 'employees' : 'family members') : '';
@@ -43,27 +43,28 @@ export default function Claims({query}: PageProps) {
   const others = S.CLAIMS.filter(matches({...f, st: ''})), count = (st: string) => others.filter(c => S.matchSt(c, st)).length;
   const pick = (st: string) => set({st: f.st === st ? '' : st, page: 0});
 
+  const stName = f.st === 'processing' ? 'Not yet paid or rejected' : STATUS.find(x => x[0] === f.st)?.[1] || (f.type === 'Pre-auth' ? 'Pre-auth (cashless)' : f.type) || 'All claims';
+
   return <>
-    <PageHeader title="Claims" sub="Policy year 1 Apr 2026 to 31 Mar 2027"
-      actions={<><ChipSelect<Report> className="fchip-box--lg" label="Report" value={report} onChange={setReport} options={REPORTS} /><span className="cc-spacer" />
+    <PageHeader crumbs={[['Claims', '#/claims?all=1'], [stName]]} title="Claims" sub="Every claim this policy year, 1 Apr 2026 to 31 Mar 2027. Choose a status to see only those claims."
+      actions={<><ChipSelect<Report> label="Report" value={report} onChange={setReport} options={REPORTS} />
         <DownloadMenu items={[['Excel', 'Spreadsheet of this report', excel, 'xls'], ['PDF', 'Ready to print or share', () => pdf(REPORTS.find(r => r[0] === report)![1] + ' report'), 'pdf']]} /></>} />
-    <section className="st-cards" aria-label="Claims by status">{STATUS.map(([st, l, c]) => <button type="button" key={st} className="rcard st-rcard" style={{'--c': c} as CSSProperties} aria-pressed={f.st === st} onClick={() => pick(st)}>
-      <span className="rcard__t"><span className="rcard__l"><i className="key-dot" style={{background: c}} />{l}</span><b><CountUp value={count(st)} /></b>
-        <span className="st-meter" aria-hidden="true"><i style={{width: share(count(st), others.length)}} /></span><small>{share(count(st), others.length)} of {others.length} claims</small></span></button>)}</section>
-    <Card flush>
-      <div className="table-tools" role="group" aria-label="Claims filters">
-        <label className="cc-search"><Icon name="search" /><input type="search" value={f.q} onChange={e => set({q: e.target.value, page: 0})} placeholder="Search by claim number" aria-label="Search by claim number" /></label>
-        <ChipSelect label="Status" value={f.st} onChange={st => set({st, page: 0})} options={[['', `All · ${others.length}`], ...(f.st === 'processing' ? [['processing', 'Not yet paid or rejected'] as const] : []), ...STATUS.map(([st, l]): Option => [st, `${l} · ${count(st)}`])]} />
-        <ChipSelect label="Policy" value={f.pol} onChange={pol => set({pol, page: 0})} options={[['', 'All'], ...S.POL.map((p): Option => [p.id, p.short])]} />
-        <ChipSelect label="Patient" value={f.rel} onChange={rel => set({rel, page: 0})} options={[['', 'Everyone'], 'Self', 'Spouse', 'Son', 'Daughter', 'Father', 'Mother']} />
-        <ChipSelect label="Type" value={f.type} onChange={type => set({type, page: 0})} options={[['', 'All'], ['Pre-auth', 'Pre-auth (cashless)'], 'Reimbursement']} />
-        <ChipSelect label="Paid from" value={f.fund} onChange={fund => set({fund, page: 0})} options={[['', 'Any'], ['limit', 'Family limit'], ['pool', 'Corporate pool']]} />
-        {filtered && <button type="button" className="cc-btn cc-btn--ghost" onClick={() => set({...INIT, st: f.st, q: f.q})}>Clear filters</button>}
-      </div>
-      {f.st === 'processing' && <div className="cc-row card-chip"><button type="button" className="cc-btn cc-btn--secondary cc-btn--sm" onClick={() => set({st: ''})}>Showing every claim not yet paid or rejected · Remove</button></div>}
-      {(f.dx || f.who) && <div className="cc-row card-chip"><button type="button" className="cc-btn cc-btn--secondary cc-btn--sm" onClick={() => set({dx: '', who: ''})}>Diagnosis: {dxName || 'All causes'}{who && ', ' + who} · Remove</button></div>}
-      <List label="Claims" empty="No claims match these filters.">{ClaimRows({list: list.slice(page * PER, page * PER + PER)})}</List>
-      <Pager page={page} per={PER} total={list.length} onPage={p => set({page: p})} label={`${dxName ? `${dxName}${who && ', ' + who}: ` : ''}${list.length} claims`} />
+    <FilterCard label="Claims filters">
+      <label className="filters__q"><span className="fchip__l">Claim number</span><span className="cc-search"><Icon name="search" /><input type="search" value={f.q} onChange={e => set({q: e.target.value, page: 0})} placeholder="C-26-…" aria-label="Search by claim number" /></span></label>
+      <ChipSelect label="Status" value={f.st} onChange={st => set({st, page: 0})} options={[['', 'All statuses'], ...(f.st === 'processing' ? [['processing', 'Not yet paid or rejected'] as const] : []), ...STATUS.map(([st, l]): Option => [st, `${l} · ${count(st)}`])]} />
+      <ChipSelect label="Policy" value={f.pol} onChange={pol => set({pol, page: 0})} options={[['', 'All policies'], ...S.POL.map((p): Option => [p.id, p.short])]} />
+      <ChipSelect label="Patient" value={f.rel} onChange={rel => set({rel, page: 0})} options={[['', 'Everyone'], 'Self', 'Spouse', 'Son', 'Daughter', 'Father', 'Mother']} />
+      <ChipSelect label="Type" value={f.type} onChange={type => set({type, page: 0})} options={[['', 'All types'], ['Pre-auth', 'Pre-auth (cashless)'], 'Reimbursement']} />
+      <ChipSelect label="Paid from" value={f.fund} onChange={fund => set({fund, page: 0})} options={[['', 'Any'], ['limit', 'Family limit'], ['pool', 'Corporate pool']]} />
+      {(filtered || f.q) && <button type="button" className="cc-btn cc-btn--ghost" onClick={() => set({...INIT, st: f.st})}>Clear filters</button>}
+    </FilterCard>
+    <StatCards label="Claims by status" items={STATUS.map(([st, l, tone]) => ({label: l, num: count(st), pill: share(count(st), others.length), tone, note: `of ${others.length} claims`, onPick: () => pick(st), on: f.st === st}))} />
+    <Card flush title={dxName || who ? `${dxName || 'All causes'}${who && ', ' + who}` : stName} sub="Select a claim to see its journey"
+      actions={<div className="cc-row">
+        {(f.dx || f.who) && <button type="button" className="cc-btn cc-btn--sm" onClick={() => set({dx: '', who: ''})}><Icon name="cross" />Remove diagnosis filter</button>}
+        {f.st === 'processing' && <button type="button" className="cc-btn cc-btn--sm" onClick={() => set({st: ''})}><Icon name="cross" />Show every status</button>}
+        <Pager page={page} per={PER} total={list.length} onPage={p => set({page: p})} /></div>}>
+      <ClaimTable list={list.slice(page * PER, page * PER + PER)} />
     </Card>
   </>;
 }
