@@ -1,4 +1,4 @@
-/* Charts. Line and bar charts are Recharts, sized to the card's real width; the ranked rows and the tick gauge are plain HTML and SVG.
+/* Charts. Line and bar charts are Recharts, sized to the card's real width; the ranked rows are plain HTML.
    Every chart has a keyboard stop per point (Recharts' accessibility layer) and a tooltip card. */
 import {useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode} from 'react';
 import {Area, Bar, CartesianGrid, ComposedChart, Line, Tooltip, XAxis, YAxis} from 'recharts';
@@ -69,7 +69,7 @@ export function Combo({labels, bars = [], lines = [], axis, title, rows, int, fi
   return (
     <div ref={ref} className={`chart chart--rc${fill ? ' db-fill' : ''}`} role="group" aria-label={label} style={{minHeight: B + 26 + extra}}>
       {w > 0 && <ComposedChart width={W} height={B + 26 + extra} data={data} margin={{top: 10, right: 0, bottom: 0, left: 0}} barGap={3} barSize={gw} accessibilityLayer>
-        <defs>{bars.map((b, j) => <Fade key={j} id={`${uid}b${j}`} color={b.color} from={1} to={.4} />)}{lines.map((l, j) => <Fade key={j} id={`${uid}l${j}`} color={l.color} from={.3} to={0} />)}</defs>
+        <defs>{bars.map((b, j) => <Fade key={j} id={`${uid}b${j}`} color={b.color} from={1} to={1} />)}{lines.map((l, j) => <Fade key={j} id={`${uid}l${j}`} color={l.color} from={.3} to={0} />)}</defs>
         <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="2 4" />
         <XAxis dataKey="k" axisLine={{stroke: 'var(--line)'}} tickLine={false} height={26 + extra} interval={0} tick={Tick} padding={bars.length ? undefined : {left: bw / 2, right: bw / 2}} />
         <YAxis width={padL} domain={[0, max]} ticks={[0, 1, 2, 3, 4].map(k => step * k)} tickFormatter={v => axis(Number(v))} axisLine={false} tickLine={false} tick={{fontSize: 11, fill: 'var(--mute)'}} />
@@ -130,14 +130,5 @@ export function HBars({items, format, onPick}: {items: HBar[], format: (v: numbe
       <span className="cc-bar"><span style={{width: v / max * 100 + '%', '--c': c || undefined} as CSSProperties} /></span>
     </Tag>;
   })}</div>;
-}
-/* a half-circle of ticks, filled up to pct (0 to 100) */
-export function TickGauge({pct, color, label}: {pct: number, color: string, label: string}) {
-  const n = 42, r = 140, cx = 150, cy = 150;
-  return <svg key={pct} className="tickg" viewBox="0 0 300 158" role="img" aria-label={label}>{Array.from({length: n}, (_, i) => {
-    const a = Math.PI + (i + .5) / n * Math.PI, c = Math.cos(a), s = Math.sin(a), on = (i + .5) / n <= pct / 100;
-    return <line key={i} className={on ? 'tickg__on' : undefined} style={on ? {animationDelay: `${i * 16}ms`} : undefined}
-      x1={cx + c * (r - 28)} y1={cy + s * (r - 28)} x2={cx + c * r} y2={cy + s * r} stroke={on ? color : 'var(--track)'} strokeWidth="6" strokeLinecap="round" />;
-  })}</svg>;
 }
 export const Legend = ({items}: {items: [string, string][]}) => <div className="cc-legend">{items.map(([l, c]) => <span key={l}><i className="cc-key" style={{background: c}} />{l}</span>)}</div>;
