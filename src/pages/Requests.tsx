@@ -1,4 +1,4 @@
-import {Card, PageHeader, FilterCard, Table, Row, OpenCell, Tag, Note, QueryLine, StatCards, DownloadMenu, ChipSelect, Seg} from '../components/ui';
+import {Card, PageHeader, FilterCard, Table, Row, OpenCell, Tag, QueryLine, StatCards, DownloadMenu, ChipSelect, Seg} from '../components/ui';
 import Icon from '../components/Icon';
 import * as S from '../data/seed';
 import * as R from '../data/requests';
@@ -46,7 +46,6 @@ export default function Requests({query}: Pick<PageProps, 'query'>) {
       {label: 'Premium effect (PKR)', num: effect, format: R.signed, note: 'estimated, open requests'},
       {label: 'Revisions with insurer', num: sentRev, pill: `${sentRev} of ${BRQ.length}`, note: 'waiting for a decision'},
     ]} />
-    {!ends && <Note>When an employee asks you, forward their claims to the insurer with the options you agree to: another benefit within the policy, the corporate pool or ex-gratia. It is recorded here and emailed to the insurer, who decides each claim.</Note>}
     <QueryLine q={f.q} onClear={() => set({q: ''})} />
     <Card flush title={f.st || 'All ' + name.toLowerCase()} sub={ends ? 'Changes sent to the insurer, in any status' : 'Claims sent back to the insurer, in any status'}
       actions={<span className="pager"><span><b>{(ends ? endList : revList).length}</b> of <b>{ends ? ENDS.length : BRQ.length}</b></span></span>}>

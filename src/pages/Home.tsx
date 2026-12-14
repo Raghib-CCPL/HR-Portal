@@ -10,7 +10,7 @@ import {useFilters, newEndorsement, newRevision, go} from '../lib/store';
 import {useEndorsements, useRevisions} from '../api/queries';
 import type {Claim, Endorsement, Revision} from '../api/schema';
 import {CLAIMS, EMP, DET, MONTHS, PROC, POL, fmt, sh, ax, sum, yr, pct, joinM, premOf, periodLabel, periodShort, dashData, soFarOf, type DashF} from './dash/data';
-import {DashFilters, ExportButton, GaugeArc, MiniBars, ViewSwitch, type ChartView} from './dash/parts';
+import {DashFilters, ExportButton, ViewSwitch, type ChartView} from './dash/parts';
 
 /* the live date in Karachi, and the greeting for that hour */
 function useNow() {
@@ -18,10 +18,6 @@ function useNow() {
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(t); }, []);
   return now;
 }
-const stampOf = (now: Date) => {
-  const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', {timeZone: 'Asia/Karachi', ...o}).format(now);
-  return `${part({weekday: 'long'})} ${part({day: 'numeric', month: 'short', year: 'numeric'})} · ${part({hour: '2-digit', minute: '2-digit'})} PKT`;
-};
 const hello = (h: number) => h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
 
 /* what waits on HR, company-wide; the filters do not apply to it. Each row: title, hint, count, link, tone of the hint */
@@ -138,44 +134,43 @@ export default function Home() {
 
   return <>
     <div className="hero">
-      <div className="hero__bar">
-        <p className="live"><i aria-hidden="true" />Live · {stampOf(now)}</p>
-        <DashFilters f={f} set={set} inline /><ExportButton f={f} />
-      </div>
-      <div className="hero__grid">
-        <div className="hero__left">
+      <div className="dash-top">
+        <div className="dash-hello">
           <h1 className="cc-page-title">{hello(now.getHours())}, Sara.</h1>
           <p className="hero__say">Acme Textiles covers <b>{fmt(lives.length)} lives</b> across <b>{pols.length} {pols.length === 1 ? 'policy' : 'policies'}</b>. <b className="success-ink">{settled}% of claims</b> are already paid, <b>PKR {sh(sum(wait, 'appr'))}</b> is approved and waiting for payment{docs > 0 && <>, and <b className="danger-ink">{docs} {docs === 1 ? 'claim' : 'claims'}</b> {docs === 1 ? 'needs' : 'need'} documents</>}.</p>
-          <p className="hero__note"><Icon name="info" />The figures follow the filters above. Needs your attention always covers the whole company.</p>
-          <div className="minis">
-            <a className="mini" href="#/insured?all=1"><span className="cc-eyebrow">Lives covered · now</span><b className="cc-kpi"><CountUp value={lives.length} format={fmt} /></b>
-              <span className="mini__n"><em className="success-ink">▲ {fmt(joined)}</em> joined after 1 Apr</span>
-              <MiniBars label="People who joined, by month" values={months.map((_, i) => lives.filter(x => i ? joinM(x) === first + i : joinM(x) <= first).length)} /></a>
-            <a className="mini" href={dClaims('')}><span className="cc-eyebrow">Claims intimated · {per}</span><b className="cc-kpi"><CountUp value={L.length} format={fmt} /></b>
-              <span className="mini__n"><b>{fmt(emps)}</b> employees, <b>{fmt(lives.length - emps)}</b> family members</span>
-              <Spark bare soFar={soFarOf(last)} color="var(--series-a)" items={months.map((m, i) => ({v: byM[i].length, label: m, title: yr(m), rows: [['var(--series-a)', 'Claims', fmt(byM[i].length)]]}))} /></a>
-            <a className="mini mini--gauge" href={dClaims('st=Paid')}><GaugeArc pct={settled} label={`${settled}% of claims paid`} sub="settled" />
-              <span><span className="cc-eyebrow">Claims settled · {per}</span><span className="mini__n">Paid out of all claims</span><span className="mini__n"><em>{paid.length} of {L.length}</em></span></span></a>
-            <a className="mini" href={dClaims('st=Paid')}><span className="cc-eyebrow">Paid (PKR) · {per}</span><b className="cc-kpi"><CountUp value={paidAmt} format={sh} /></b>
-              <span className="mini__n"><b>{pct(paidAmt, apprAmt)}</b> of {sh(apprAmt)} approved</span>
-              <span className="cc-bar mini__bar" aria-hidden="true"><span style={{width: pct(paidAmt, apprAmt), background: 'var(--series-b)'}} /></span></a>
-          </div>
         </div>
-        <section className="cc-card money" aria-labelledby="moneyT">
-          <div className="cc-card__head"><div><span className="cc-eyebrow">Claims money · {per} · by month</span><h2 className="cc-card-title" id="moneyT">Approved and paid</h2></div>
-            <div className="lg" role="group" aria-label="Lines shown">{SERIES.map(([k, name, color]) => <button type="button" key={k} className="lg__b" aria-pressed={cf.show.includes(k)} onClick={() => toggle(k)} title={(cf.show.includes(k) ? 'Hide ' : 'Show ') + name.toLowerCase()}><i style={{background: color}} />{name}</button>)}</div></div>
-          <div className="money__figs">{([['Approved (PKR)', SERIES[1][3](cL), ''], ['Paid (PKR)', SERIES[2][3](cL), ''], ['Approved, not yet paid (PKR)', sum(cL.filter(c => c.st === 'Approved'), 'appr'), 'warn-ink']] as const).map(([l, v, c]) => <div key={l}><span>{l}</span><b className={'cc-kpi ' + c}>{sh(v)}</b></div>)}</div>
-          <Combo fill key={cf.view + cf.type + cf.who + cf.show.join()} label="Claims money by month" soFar={soFarOf(last)} labels={months} axis={ax} title={i => yr(months[i])} height={260}
-            lines={cf.view === 'line' ? shown : []} bars={cf.view === 'bar' ? shown : []} group
-            rows={i => [...SERIES.map(([, name, color, get]): TipRow => [color, name, 'PKR ' + fmt(get(cBy[i]))]), ['', 'Claims', fmt(cBy[i].length)]]} />
-          <div className="money__bar">
-            <ChipSelect label="Claim type" value={cf.type} onChange={type => setCf(c => ({...c, type}))} options={[['', 'All claims'], ['Pre-auth', 'Pre-auth (cashless)'], ['Reimbursement', 'Reimbursement']]} />
-            <ChipSelect label="Patient" value={cf.who} onChange={who => setCf(c => ({...c, who}))} options={[['', 'Everyone'], ['emp', 'Employees'], ['fam', 'Family']]} />
-            <span className="cc-sub" role="status">{fmt(cL.length)} {cL.length === 1 ? 'claim' : 'claims'}</span>
-            <ViewSwitch value={cf.view} onChange={view => setCf(c => ({...c, view}))} />
-          </div>
-        </section>
+        <div className="hero__bar">
+          <DashFilters f={f} set={set} inline /><ExportButton f={f} />
+        </div>
       </div>
+      <div className="minis">
+        <a className="mini" href="#/insured?all=1"><span className="cc-eyebrow">Lives covered · now</span><b className="cc-kpi"><CountUp value={lives.length} format={fmt} /></b>
+          <span className="mini__n"><em className="success-ink">▲ {fmt(joined)}</em> joined after 1 Apr</span>
+          <Spark bare soFar={soFarOf(last)} color="var(--series-a)" items={months.map((m, i) => { const v = lives.filter(x => joinM(x) <= first + i).length; return {v, label: m, title: yr(m), rows: [['var(--series-a)', 'Covered', fmt(v)]]}; })} /></a>
+        <a className="mini" href={dClaims('')}><span className="cc-eyebrow">Claims intimated · {per}</span><b className="cc-kpi"><CountUp value={L.length} format={fmt} /></b>
+          <span className="mini__n"><b>{fmt(emps)}</b> employees, <b>{fmt(lives.length - emps)}</b> family members</span>
+          <Spark bare soFar={soFarOf(last)} color="var(--series-a)" items={months.map((m, i) => { const v = byM[i].length; return {v, label: m, title: yr(m), rows: [['var(--series-a)', 'Claims', fmt(v)]]}; })} /></a>
+        <a className="mini" href={dClaims('st=Paid')}><span className="cc-eyebrow">Claims settled · {per}</span><b className="cc-kpi">{settled}%</b>
+          <span className="mini__n"><b>{paid.length}</b> of {L.length} claims paid</span>
+          <span className="cc-bar mini__bar" aria-hidden="true"><span style={{width: settled + '%', background: 'var(--series-b)'}} /></span></a>
+        <a className="mini" href={dClaims('st=Paid')}><span className="cc-eyebrow">Paid (PKR) · {per}</span><b className="cc-kpi"><CountUp value={paidAmt} format={sh} /></b>
+          <span className="mini__n"><b>{pct(paidAmt, apprAmt)}</b> of {sh(apprAmt)} approved</span>
+          <span className="cc-bar mini__bar" aria-hidden="true"><span style={{width: pct(paidAmt, apprAmt), background: 'var(--series-b)'}} /></span></a>
+      </div>
+      <section className="cc-card money" aria-labelledby="moneyT">
+        <div className="cc-card__head"><div><span className="cc-eyebrow">Claims money · {per} · by month</span><h2 className="cc-card-title" id="moneyT">Approved and paid</h2></div>
+          <div className="lg" role="group" aria-label="Lines shown">{SERIES.map(([k, name, color]) => <button type="button" key={k} className="lg__b" aria-pressed={cf.show.includes(k)} onClick={() => toggle(k)} title={(cf.show.includes(k) ? 'Hide ' : 'Show ') + name.toLowerCase()}><i style={{background: color}} />{name}</button>)}</div></div>
+        <div className="money__figs">{([['Approved (PKR)', SERIES[1][3](cL), ''], ['Paid (PKR)', SERIES[2][3](cL), ''], ['Approved, not yet paid (PKR)', sum(cL.filter(c => c.st === 'Approved'), 'appr'), 'warn-ink']] as const).map(([l, v, c]) => <div key={l}><span>{l}</span><b className={'cc-kpi ' + c}>{sh(v)}</b></div>)}</div>
+        <Combo fill key={cf.view + cf.type + cf.who + cf.show.join()} label="Claims money by month" soFar={soFarOf(last)} labels={months} axis={ax} title={i => yr(months[i])} height={260}
+          lines={cf.view === 'line' ? shown : []} bars={cf.view === 'bar' ? shown : []} group
+          rows={i => [...SERIES.map(([, name, color, get]): TipRow => [color, name, 'PKR ' + fmt(get(cBy[i]))]), ['', 'Claims', fmt(cBy[i].length)]]} />
+        <div className="money__bar">
+          <ChipSelect label="Claim type" value={cf.type} onChange={type => setCf(c => ({...c, type}))} options={[['', 'All claims'], ['Pre-auth', 'Pre-auth (cashless)'], ['Reimbursement', 'Reimbursement']]} />
+          <ChipSelect label="Patient" value={cf.who} onChange={who => setCf(c => ({...c, who}))} options={[['', 'Everyone'], ['emp', 'Employees'], ['fam', 'Family']]} />
+          <span className="cc-sub" role="status">{fmt(cL.length)} {cL.length === 1 ? 'claim' : 'claims'}</span>
+          <ViewSwitch value={cf.view} onChange={view => setCf(c => ({...c, view}))} />
+        </div>
+      </section>
     </div>
     <StatCards grid label={`Key figures, ${periodLabel(f)}`} items={figures} />
 

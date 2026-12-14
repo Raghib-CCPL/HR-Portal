@@ -60,7 +60,7 @@ export default function Profile({view, arg}: PageProps) {
   useEffect(() => { if (redirect) go(redirect); }, [redirect]);
   if (redirect || !x) return null;
 
-  const e = x.e, self = x.rel === 'Self', n = e.members.length, first = x.name.split(' ')[0], claims = S.claimsOfMember(x);
+  const e = x.e, self = x.rel === 'Self', first = x.name.split(' ')[0], claims = S.claimsOfMember(x);
   const report = () => csv('utilization-' + e.id, [['Policy', 'Limit PKR', 'Used PKR', 'Balance PKR', 'Used %'], ...S.famUtil(e).map(([k, l, u, b, p]) => [k, l, u, b, Math.round(p * 100)]),
     ...e.members.flatMap(m => m.pols.map(k => [`Used by ${m.name} (${m.rel}): ${S.polName(k)}`, '', S.memberUsed(memberOf(e, m.code), k), '', ''])),
     ...R.revUseRows(e).map(r => [`Claim revisions: ${r[0]}, ${r[1]}`, r[2], r[3], r[4], ''])]);
@@ -77,7 +77,6 @@ export default function Profile({view, arg}: PageProps) {
         </div>
       </div>
     </PageHeader>
-    <Note>Limits are shared by the whole family of {n}. This page shows {first}'s own use.</Note>
     <div className="pgrid">
       <Card title="Limits used this term">
         <div>{x.pols.map(k => {

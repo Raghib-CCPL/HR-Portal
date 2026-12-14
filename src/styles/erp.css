@@ -106,7 +106,6 @@ button.kpi { cursor: pointer; }
 .dfilters--inline { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .dfilters--inline .fchip-box { flex-direction: row; align-items: center; gap: 8px; }
 .dfilters--inline .fchip { min-width: 150px; }
-.dfilters--inline .dfilters__per .fchip__l { display: none; }
 .hero .cc-seg { padding: 4px; }
 .hero__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-items: stretch; }
 @container (min-width: 1080px) { .hero__grid { grid-template-columns: minmax(0, 645fr) minmax(0, 860fr); gap: 28px; } }
@@ -299,9 +298,8 @@ button.kpi { cursor: pointer; }
   .hero__bar { align-items: flex-end; }
   .live { flex-basis: 100%; font-size: 11px; }
   .dfilters--inline { flex: 1 1 100%; min-width: 0; }
-  .dfilters--inline .fchip-box:not(.dfilters__per) { flex: 1 1 130px; flex-direction: column; align-items: stretch; gap: 5px; }
+  .dfilters--inline .fchip-box { flex: 1 1 130px; flex-direction: column; align-items: stretch; gap: 5px; }
   .dfilters--inline .fchip { min-width: 0; }
-  .dfilters--inline .dfilters__per { flex: 1 1 100%; max-width: 100%; }
   .hero .cc-seg { flex: 0 1 auto; min-width: 0; }
   .cc-seg { max-width: 100%; }
   .sec-head { flex-wrap: wrap; gap: 4px 10px; }
@@ -310,3 +308,109 @@ button.kpi { cursor: pointer; }
   .card-link, .lg__b { min-height: 40px; display: inline-flex; align-items: center; }
   .cc-table th:first-child, .cc-table td:first-child { padding-left: 18px; }
 }
+
+/* ---------- labels in sentence case, no wide tracking ---------- */
+.cc-eyebrow, .kpi__l, .cc-table th, .live, .cc-nav__title { text-transform: none; letter-spacing: 0; font-size: 12.5px; }
+
+/* ---------- controls ---------- */
+.fchip, .cc-btn, .cc-search, .dlm__btn { border-radius: 8px; }
+
+/* ---------- no colour on click: grey for keyboard focus, typing and open menus ---------- */
+* { -webkit-tap-highlight-color: transparent; }
+.cc-search:focus-within, .cc-select:focus-visible, .field :is(input, select, textarea):focus-visible, .fchip:focus-visible, .lg-in:focus-within, .ep-search:focus-within,
+.fchip[aria-expanded="true"], .dlm__btn[aria-expanded="true"] { border-color: var(--focus); box-shadow: none; }
+.lg-in:focus-within > svg { color: var(--mute); }
+.cc-btn[aria-expanded="true"] { border-color: var(--focus); background: var(--surface-2); color: var(--ink); }
+.cc-btn--primary[aria-expanded="true"] { background: var(--soft-hover); color: var(--on-soft); }
+.cc-search input:focus-visible { outline: none; }
+
+/* ---------- phones ---------- */
+@media (max-width: 640px) {
+  /* tables: one card per row, the first cell as its title */
+  .cc-table, .cc-table tbody { display: block; width: 100%; min-width: 0; }
+  .cc-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .cc-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .cc-table tbody tr:last-child { border-bottom: 0; }
+  .cc-table tbody td, .cc-table tbody td:first-child { display: block; min-width: 0; max-width: none; width: auto; height: auto; padding: 0; border: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  .cc-table tbody td::before { content: attr(data-label); display: block; font-size: 11.5px; line-height: 16px; font-weight: 500; color: var(--mute); }
+  .cc-table tbody td:is(:first-child, .empty, [data-label=""]) { grid-column: 1 / -1; }
+  .cc-table tbody td:is(:first-child, .empty, [data-label=""])::before { display: none; }
+  .cc-table tbody td:empty { display: none; }
+  .cc-table tr[aria-selected="true"] { background: var(--soft); }
+
+  .cc-backdrop::after, .hero::after { display: none; }
+  .kpis > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .cc-seg { display: flex; width: 100%; }
+  .cc-seg > button { flex: 1; }
+  .profile { flex-wrap: nowrap; align-items: flex-start; }
+}
+@media (max-width: 640px) { .cc-table tbody td.num, .cc-table tbody td.num .cc-sub { text-align: left; justify-content: flex-start; } .cc-table tbody td[data-label=""] > .cc-btn { width: 100%; } }
+@media (max-width: 640px) {
+  .cc-table tbody td[data-label=""] { width: 100% !important; }
+  .cc-table tbody td[data-label=""] :is(.cc-btn, a.cc-btn) { width: 100% !important; justify-content: center; }
+  .pgrid, .cc-grid2, .facts { grid-template-columns: minmax(0, 1fr) !important; }
+  .cc-view > *, .pgrid > *, .cc-grid2 > * { min-width: 0; }
+}
+
+/* ---------- Period: a dropdown on the laptop dashboard, pills on phones and on Reports ---------- */
+.per-wide { display: contents; }
+.dfilters--inline .dfilters__per { display: none; }
+@media (max-width: 640px) {
+  .per-wide { display: none; }
+  .dfilters--inline .dfilters__per { display: flex; flex: 1 1 100%; max-width: 100%; }
+  /* five choices do not fit a phone: the row scrolls */
+  .dfilters__per .cc-seg { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+  .dfilters__per .cc-seg > button { flex: 1 0 auto; white-space: nowrap; }
+}
+@media (max-width: 640px) {
+  /* all five periods stay visible: two rows, the chosen one filled (the sliding pill only follows one row) */
+  .dfilters__per .cc-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; border-radius: 22px; }
+  .dfilters__per .cc-seg > .slide-pill { display: none; }
+  .dfilters__per .cc-seg > button[aria-pressed="true"], [data-theme="dark"] .dfilters__per .cc-seg > button[aria-pressed="true"] { background: var(--soft); color: var(--on-soft); }
+  .cc-table tbody tr:hover td { background: transparent; }
+  .cc-table tbody tr:hover { background: var(--surface-2); }
+}
+
+/* ---------- entrance: the same when a page opens and when a filter on it is used ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .cc-view > * { animation: page-in .32s ease-out backwards; }
+  @keyframes page-in { from { opacity: 0; transform: translateY(10px); } }
+}
+
+/* ---------- cards that sit side by side start and end on the same lines ---------- */
+.cc-aside, .pgrid, .cc-grid2, .home-split, .cc-split { align-items: stretch; }
+@media (min-width: 1000px) {
+  .cc-aside > .cc-card:last-child { display: flex; flex-direction: column; }
+  .cc-aside .qa { flex: 1; grid-auto-rows: 1fr; }
+  :is(.cc-aside, .pgrid, .cc-grid2, .home-split) > .cc-stack > :last-child { flex: 1; }
+  .cc-split > .cc-stack:last-child { align-self: flex-start; }
+}
+
+.note-plain { margin: 0; font-size: 13px; line-height: 20px; color: var(--body); }
+
+/* ---------- family members: every row has the same shape; the person shown is only tinted ---------- */
+.cc-card .cc-list { gap: 4px; }
+.cc-card .cc-list > a.cc-item, .cc-card > button.link-row { box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin: 0; padding: 10px 12px; border: 1px solid transparent; border-radius: var(--radius-stat); box-shadow: none; }
+.cc-card .cc-list > a.cc-item:hover, .cc-card > button.link-row:hover { background: var(--surface-2); }
+.cc-card .cc-list > a.cc-item.on { background: var(--surface-2); border-color: var(--line); }
+.cc-card > button.link-row { border-color: var(--line); }
+.cc-card > button.link-row .dlicon, .cc-card .cc-list .cc-avatar { width: 38px; height: 38px; flex: none; }
+.cc-card .cc-list .person { gap: 12px; }
+/* with the note gone, the four small cards fill the column instead of leaving a gap above them */
+.hero__left > .minis { flex: 1; grid-auto-rows: 1fr; margin-top: 18px; }
+
+/* ---------- dashboard top: greeting and filters, four equal cards, then the chart full width ---------- */
+.hero { margin: 0; padding: 0; gap: var(--space-row); overflow: visible; background: none; }
+.hero::after { display: none; }
+.hero + .kpis { margin-top: 0; }
+.dash-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 32px; }
+.dash-hello { flex: 1 1 420px; min-width: 0; }
+.hero .dash-hello .hero__say { margin-top: 6px; max-width: 52em; }
+.minis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-row); margin-top: 0; }
+.hero .mini { background: var(--surface); min-height: 160px; }
+.hero .money { background: var(--surface); }
+.mini .cc-kpi { font-size: 30px; line-height: 36px; }
+.money .chart--rc, .money .chart { min-height: 260px; }
+@media (max-width: 1100px) { .minis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .minis { gap: 12px; } .dash-hello { order: -1; flex-basis: 100%; } .hero__bar { width: 100%; } .mini .cc-kpi { font-size: 24px; line-height: 30px; } }
+@media (max-width: 380px) { .minis { grid-template-columns: minmax(0, 1fr); } }

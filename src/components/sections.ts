@@ -30,7 +30,6 @@ export function menuOf(section: string, f: F): Menu | null {
         {label: 'Near their yearly limit', icon: 'alert', href: '#/insured?near=1', on: is({show: 'near'})},
         {label: 'Add employee', icon: 'userPlus', href: '#/new-endorsement?type=add'}]],
       ['By policy', POL.map((p): MenuItem => ({label: p.short, icon: 'shield', href: '#/insured?pol=' + p.id, on: is({show: 'all', pol: p.id, plan: ''})}))],
-      ['By plan', ['A', 'B', 'C'].map((p): MenuItem => ({label: 'Plan ' + p, icon: 'layers', href: '#/insured?plan=' + p, on: is({show: 'all', pol: '', plan: p})}))],
     ]};
     case 'claims': return {title: 'Claims', groups: [
       ['Claims', [claim('All claims', 'grid', '')]],
@@ -52,7 +51,6 @@ export function menuOf(section: string, f: F): Menu | null {
     }
     case 'policy': return {title: 'Policies', groups: [
       ['Policies', POL.map((p): MenuItem => ({label: p.short, icon: 'shield', href: `#/policy?pol=${p.id}&plan=${f.plan || 'B'}`, on: is({pol: p.id})}))],
-      ['Plans', ['A', 'B', 'C'].map((pl): MenuItem => ({label: 'Plan ' + pl, icon: 'layers', href: `#/policy?pol=${f.pol || 'fam'}&plan=${pl}`, on: is({plan: pl})}))],
     ]};
     case 'downloads': return {title: 'Downloads', groups: [
       ['Files', [{label: 'All files', icon: 'grid', href: '#/downloads?all=1', on: is({folder: ''})}]],

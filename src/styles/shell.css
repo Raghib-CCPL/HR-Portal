@@ -81,7 +81,7 @@
 .cc-backdrop { position: absolute; inset: 0 0 auto; height: 250px; overflow: hidden; pointer-events: none;
   background: radial-gradient(circle, var(--hero-dots) 1px, transparent 1.4px) 0 0 / var(--space-dot-grid) var(--space-dot-grid), linear-gradient(var(--hero), var(--hero));
   -webkit-mask: linear-gradient(#000 45%, transparent); mask: linear-gradient(#000 45%, transparent); }
-.cc-backdrop::after, .hero::after { content: ""; position: absolute; right: -70px; top: 12px; width: 520px; height: 520px; background: url(../../assets/crescentcare-mark.png) center / contain no-repeat; opacity: var(--watermark-opacity); pointer-events: none; }
+.cc-backdrop::after, .hero::after { content: ""; position: absolute; right: -70px; top: 12px; width: 520px; height: 520px; background: url(../../assets/ccpl-mark.svg) center / contain no-repeat; opacity: var(--watermark-opacity); pointer-events: none; }
 .cc-shell__main:has(> .cc-view--dash) > .cc-backdrop { display: none; }
 
 .cc-view { position: relative; display: flex; flex-direction: column; gap: 22px; padding: 24px var(--space-gutter) 56px; container-type: inline-size; }
@@ -115,5 +115,3 @@
   .page-head__actions > .cc-btn { flex: 1 0 auto; }
 }
 @media (max-width: 460px) { .cc-brand__co { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .cc-brand { gap: 8px; } }
-/* the logo's dark blue and green need a pale ground at night */
-[data-theme="dark"] .cc-brand__mark { padding: 3px; border-radius: var(--radius-control); background: var(--soft); }

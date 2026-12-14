@@ -9,10 +9,13 @@ const PERIODS: [Period, string][] = [['ytd', 'Year to date'], ['quarter', 'Quart
 /* the filters for the whole page; inline puts each label beside its select, as in the dashboard's top row */
 export function DashFilters({f, set, inline}: {f: DashF, set: (patch: Partial<DashF>) => void, inline?: boolean}) {
   const monthOpts = MONTHS.map((m, i) => [i, yr(m)] as const);
+  const pills = <div className="fchip-box dfilters__per"><span className="fchip__l" aria-hidden="true">Period</span><Seg<Period> label="Period" value={f.period} onChange={period => set({period})} options={PERIODS} /></div>;
   return <div className={`dfilters${inline ? ' dfilters--inline' : ''}`} role="group" aria-label="Filters for the whole page">
     <ChipSelect<DashF['pol']> label="Policy" value={f.pol} onChange={pol => set({pol})} options={[['', 'All policies'], ...POL.map(p => [p.id, p.name] as const)]} />
     <ChipSelect<DashF['plan']> label="Plan" value={f.plan} onChange={plan => set({plan})} options={[['', 'All plans'], ['A', 'Plan A'], ['B', 'Plan B'], ['C', 'Plan C']]} />
-    <div className="fchip-box dfilters__per"><span className="fchip__l" aria-hidden="true">Period</span><Seg<Period> label="Period" value={f.period} onChange={period => set({period})} options={PERIODS} /></div>
+    {/* the dashboard shows a dropdown on a wide screen and the pills on a phone; CSS shows one of the two */}
+    {inline && <div className="per-wide"><ChipSelect<Period> label="Period" value={f.period} onChange={period => set({period})} options={PERIODS} /></div>}
+    {pills}
     {f.period === 'custom' && <><ChipSelect label="From" value={f.from} onChange={v => set({from: +v})} options={monthOpts} /><ChipSelect label="To" value={f.to} onChange={v => set({to: +v})} options={monthOpts} /></>}
   </div>;
 }

@@ -113,7 +113,7 @@ const SHOW_ST: Record<string, string> = {Processing: 'Being processed'};
 export const Tag = ({st, map = CLAIM_TONE}: {st: string, map?: Record<string, string>}) => <span className={`cc-tag${map[st] ? ' cc-tag--' + TONE[map[st]] : ''}`}>{SHOW_ST[st] || st}</span>;
 
 export const Note = ({kind, children}: {kind?: string, children: ReactNode}) => (
-  <div className={`cc-banner${kind ? ' cc-banner--' + kind : ''}`}><Icon name="info" /><span>{children}</span></div>
+  kind ? <div className={`cc-banner cc-banner--${kind}`}><Icon name="info" /><span>{children}</span></div> : <p className="note-plain">{children}</p>
 );
 
 export const Avatar = ({name, size = 'sm'}: {name: string, size?: string}) => <span className={`cc-avatar cc-avatar--${size}`} aria-hidden="true">{initials(name)}</span>;
@@ -124,10 +124,13 @@ export const Person = ({name, sub}: {name: string, sub?: ReactNode}) => (
 /* heads: strings; a head starting with "#" is a right-aligned number column */
 /* fit: text wraps so the table fits its card instead of scrolling sideways */
 export function Table({heads, children, empty = 'Nothing matches these filters.', fit}: {heads: string[], children?: ReactNode, empty?: ReactNode, fit?: boolean}) {
+  /* on phones each row is a card, so every cell carries its column name */
+  const body = useRef<HTMLTableSectionElement>(null);
+  useEffect(() => { body.current?.querySelectorAll('tr').forEach(tr => [...tr.cells].forEach((td, i) => { td.dataset.label = (heads[i] || '').replace(/^#/, ''); })); });
   return (
     <div className="cc-table-wrap"><table className={'cc-table' + (fit ? ' cc-table--fit' : '')}>
       <thead><tr>{heads.map((h, i) => h.startsWith('#') ? <th key={i} className="num">{h.slice(1)}</th> : <th key={i}>{h}</th>)}</tr></thead>
-      <tbody>{children && (!Array.isArray(children) || children.length !== 0) ? children : <tr><td colSpan={heads.length} className="empty">{empty}</td></tr>}</tbody>
+      <tbody ref={body}>{children && (!Array.isArray(children) || children.length !== 0) ? children : <tr><td colSpan={heads.length} className="empty">{empty}</td></tr>}</tbody>
     </table></div>
   );
 }

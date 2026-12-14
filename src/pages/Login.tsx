@@ -1,6 +1,6 @@
 import {useState, type ChangeEvent} from 'react';
 import Icon from '../components/Icon';
-import mark from '../../assets/crescentcare-mark.png';
+import mark from '../../assets/ccpl-mark.svg';
 import {toast, useDemo} from '../lib/store';
 
 /* sign-in, look 4 (2026-12-11), in the TPA look since 2026-12-14: light split; a faint large logo, the headline, the three points as small cards and the privacy note as a card */

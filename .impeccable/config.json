@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "inter",
+        "createdAt": "2026-12-14T11:27:28.460Z",
+        "reason": "User asked to replace the previous font everywhere; Claude chose Inter as the replacement. DESIGN.md still names the old font."
+      }
+    ]
+  }
+}
