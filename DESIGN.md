@@ -1,6 +1,6 @@
 ---
 name: CrescentCare HR portal (CCPL ERP design system)
-description: Calm, clinical and exact. One blue, charcoal text, colour kept for state. Built strictly to CCPL_ERP_Design_System.pdf.
+description: Calm, clinical and exact. One blue, charcoal text, colour kept for state. Built to CCPL_ERP_Design_System.pdf and the Third Party Administration System.
 colors:
   bg: "#f3f6fb"
   hero: "#e7eff9"
@@ -44,9 +44,9 @@ typography:
     letterSpacing: "-0.02em"
   section:
     fontFamily: "Instrument Sans Variable, Instrument Sans, system-ui, sans-serif"
-    fontSize: "18px"
+    fontSize: "22px"
     fontWeight: 600
-    lineHeight: 1.2
+    lineHeight: "28px"
   card-title:
     fontFamily: "Instrument Sans Variable, Instrument Sans, system-ui, sans-serif"
     fontSize: "15px"
@@ -93,18 +93,18 @@ components:
     textColor: "{colors.on-soft}"
     rounded: "{rounded.control}"
     padding: "0 14px"
-    height: "40px"
+    height: "36px"
   button-secondary:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     rounded: "{rounded.control}"
     padding: "0 14px"
-    height: "40px"
+    height: "36px"
   button-danger:
     backgroundColor: "{colors.danger}"
     textColor: "#ffffff"
     rounded: "{rounded.control}"
-    height: "40px"
+    height: "36px"
   card:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.body}"
@@ -126,12 +126,12 @@ components:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     rounded: "{rounded.control}"
-    height: "40px"
+    height: "36px"
 ---
 
 # Design System: CrescentCare HR portal
 
-**Source of truth: `CCPL_ERP_Design_System.pdf`** (the CCPL ERP design system, taken from the Executive dashboard). This file records how the HR portal applies it. Where the two differ, the PDF wins. Tokens live in `src/styles/tokens.css` (names copied from the PDF; light and `[data-theme="dark"]`), components in `src/styles/components.css` (`cc-` classes) and the HR-portal layout in `src/styles/portal.css`. Never use a literal colour in a screen: add a token.
+**Source of truth: the company's Third Party Administration System (TPA app)**, whose screens the user gave as the example on 2026-12-14, and `CCPL_ERP_Design_System.pdf` behind it. The HR portal looks like the TPA app and keeps its own content, data and words. Tokens live in `src/styles/tokens.css` (light and `[data-theme="dark"]`), the page frame in `src/styles/shell.css`, the shared pieces, dashboard and form pages in `src/styles/erp.css`, and older page styles in `components.css`, `portal.css` and `plan/`. Never use a literal colour in a screen: add a token.
 
 ## Overview
 
@@ -142,11 +142,11 @@ The interface is **calm, clinical and exact**: white and very light blue surface
 - State is shown in form and in words (a tag, a dot, a coloured count) and never by colour alone.
 - Numbers are the content: tabular, right-aligned in tables, with their unit (`PKR 2.6M`, `PKR 3,050.00`).
 - Plain operational English, sentence case, buttons are verbs, no exclamation marks, no emoji.
-- The only decoration is the system's own: the dotted hero band and the 8% logo watermark.
+- The only decoration is the system's own: the brand strip, the dotted hero band and the 12% logo watermark.
 
 ## Colors
 
-Light and dark values for every token are in `src/styles/tokens.css`; names and values are exactly the PDF's.
+Light and dark values for every token are in `src/styles/tokens.css`; the light values are the PDF's; the dark ones were sampled from the TPA app.
 
 - **Ground:** `bg` for pages, `hero` for the header band, `surface` for cards, tables and menus, `surface-2` for sunken areas inside a card, `line` for card borders, `hair` for table rows.
 - **Text:** `ink` for headings, figures and names; `body` for running text; `mute` for labels, notes and axes. All three meet 4.5:1 on `bg`, `surface`, `surface-2` and `hero`.
@@ -164,7 +164,7 @@ Light and dark values for every token are in `src/styles/tokens.css`; names and 
 Two families: **Instrument Sans** (`sans`) for everything people read, and **IBM Plex Mono** (`mono`) for eyebrows, table headers, figures in tables, IDs, deltas and counts. Both load from Google Fonts.
 
 - `page-title` 32px (fluid down to 24px), 600, -0.03em: the greeting and the title of every screen's hero band.
-- `kpi` 25px for the ribbon; `stat` 24px for stat tiles and the billed/approved figures; `section` 18px; `card-title` 15px/22px with a `sub` line (12.5px, `mute`) under it.
+- `kpi` 25px for the ribbon; `stat` 24px for stat tiles and the billed/approved figures; `section` 22px with a mono blue number (01, 02) and a hairline; `card-title` 15px/22px with a `sub` line (12.5px, `mute`) under it.
 - `body` 14/21, lists and fields 13/18, notes 12/16. Nothing under 11px.
 - `eyebrow`: mono 11px, uppercase, 0.1em tracking, `mute`. Write them in sentence case in code; CSS uppercases them.
 - All figures use tabular numerals.
@@ -175,11 +175,17 @@ Two families: **Instrument Sans** (`sans`) for everything people read, and **IBM
 - **Screens fill the full width.** No `max-width` on the content column: widening the window widens cards, never margins.
 - Card rows use container queries (`cc-view` is the container, `cc-row3` the row): three across, then two with the odd card spanning the row, then one. A row never leaves a card alone beside empty space.
 - **Tables run edge to edge across their card (`cc-table-wrap`) and scroll sideways inside it; the page never scrolls sideways.** The Status column comes second on the claim tables so it stays visible on a phone.
-- The KPI ribbon has 6 columns, then 4 under 1180px, 3 under 860px, 2 under 560px. It overlaps the hero band's bottom edge by 64px (the band gets 104px bottom padding).
+- The dashboard's key figures are 6 by 2 with hairlines, then 3 across, then 2 on a phone. They overlap the hero band's bottom edge.
 
-**The Page Frame.** A navy **side menu** (`--nav-bg`, the logo on a white chip) groups the modules as People, Benefits and Resources, with the company and policy year at its foot; the current page is `soft` with `on-soft` 600. From 1024px it sits beside the content and collapses to a 69px icon strip (remembered); below that it is a drawer over a `scrim`. A sticky white **top bar** holds the search, chart-motion, theme, notifications and user controls. Each screen opens with a **page header**: breadcrumb, `page-title`, one line of context and the screen's actions. Home opens with a greeting band (the dotted `hero` ground and watermark) and quick actions, then four stat cards, then latest claims beside what needs attention, then analytics. People are shown with an initials avatar.
+**The Page Frame.** A 3px red, green and navy strip, then a white header (logo, "CrescentCare HR Portal", search, light or dark, notifications, user chip), then the section **tabs** (the open one in bold with a blue line under it). A section with saved views has a white **side menu**, 240px, with mono group labels; the open view is a `soft` block. The views and their addresses are in `src/components/sections.ts`. The menu folds to a 64px icon strip (remembered); under 1024px it is a drawer opened from the header. On a phone only the tabs stay in view while scrolling and the search has its own row.
 
-**Sign-in.** Two columns: a navy panel with the brand, the headline and what the portal does, and the form. On narrow screens the panel becomes a short header.
+**The Order of a List Page.** Hero band (trail, title, one line, actions on the right) → filter card (labels above bordered selects) → one card of key figures → table card with the count and page arrows at its top right and an Open button on each row. Detail pages put the status beside the title and "Back to list" on the right.
+
+**The Dashboard.** The hero band holds the live time, the filters, the greeting, four small cards and the money chart; then the twelve key figures, Needs your attention in three groups, section 01 Claims and section 02 Cover and requests.
+
+**Request forms are pages** (`/new-endorsement`, `/new-revision`), not dialogs: numbered steps, a titled card for each part, and a send bar at the bottom. Leaving a half-filled form asks first.
+
+**Sign-in.** Two columns: the dotted hero ground with the brand, the headline and what the portal does, and the form on white. On narrow screens the left side becomes a short header.
 
 ## Elevation & Depth
 
@@ -193,11 +199,11 @@ Cards and the ribbon 18px; sunken groups inside a card 14px; stat tiles and bann
 
 All 21 components in the PDF are available as `cc-` classes. In use here:
 
-- **AppHeader, SideNav, HeroBand, KpiRibbon, AttentionList, Card and CardRow, DataTable, Tag, Banner, Button (primary, secondary, icon, danger, ghost, sm), Field, SegmentedControl, StatTile, ProgressBar, BarChart, Modal, EmptyState.**
+- **AppHeader, Tabs, Search, SideNav, HeroBand, FilterCard, Stepper, KpiRibbon, AttentionList, Card and CardRow, DataTable, Tag, Banner, Button (primary, secondary, icon, danger, ghost, sm), Field, SegmentedControl, StatTile, ProgressBar, BarChart, Modal, EmptyState.**
 - **Button.** Primary is `soft` with `on-soft` text, one per area. Labels are verbs that say what happens ("Export", "Send back to maker"). Disabled buttons stay visible on `surface-2` with `grey` text; say why nearby.
 - **DataTable.** Mono uppercase headers on `surface-2`; figures mono, tabular and right-aligned; names left in sans 600 `ink`; status as a Tag. Money is `PKR` short in cards (`PKR 2.6M`) and full with two decimals in tables (`3,050.00`, with the unit in the header). Empty state is one sentence in the table body.
 - **Tag.** A word on a tone: success, warn, danger, neutral, info. Never colour alone.
-- **Modal.** For irreversible confirmations and small forms. Primary on the right, Cancel beside it; Esc and the close button dismiss; **focus is trapped and returns to the trigger.**
+- **Modal.** For confirmations and short looks (a family's limits); a request form is a page. Primary on the right, Cancel beside it; Esc and the close button dismiss; **focus is trapped and returns to the trigger.**
 - **Charts.** Draw to scale at the card's real width with one axis, 11px mono `mute` labels, labelled values only where reached. Two series over time are lines (2.5px) with a soft area and the last point ringed; ranked shares are ProgressBar rows. On a narrow card, drop every other label.
 - **EmptyState / loading.** A sentence in the card, or `cc-skel` bars; never a blank card.
 

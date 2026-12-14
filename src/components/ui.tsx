@@ -1,5 +1,4 @@
-import {Component, createContext, useContext, useEffect, useId, useRef, useState, useLayoutEffect, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode} from 'react';
-import {createPortal} from 'react-dom';
+import {Component, useEffect, useId, useRef, useState, useLayoutEffect, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode} from 'react';
 import Icon from './Icon';
 import {TONE, initials} from '../data/seed';
 import {go, useUi, closeModal} from '../lib/store';
@@ -26,30 +25,24 @@ export function Card({title, sub, eyebrow, actions, flush, className = '', child
   );
 }
 
-/* a top-level page puts its title in the top bar, beside the search (the slot is set by Shell) */
-export const TitleSlot = createContext<HTMLElement | null>(null);
-export const HeadTitle = ({title, sub}: {title: ReactNode, sub?: ReactNode}) => <div className="page-head__text"><h1 className="cc-page-title">{title}</h1>{sub && <p className="cc-sub">{sub}</p>}</div>;
-export function InHeader({children}: {children: ReactNode}) {
-  const slot = useContext(TitleSlot);
-  return slot ? createPortal(children, slot) : <>{children}</>;
+/* the top of every page, on the pale blue band: the trail, the title, one line about the page, and its actions on the right.
+   tag: a status beside the title. back: a link to the list this page came from */
+export function PageHeader({title, sub, crumbs, tag, actions, back, children}: {title: ReactNode, sub?: ReactNode, crumbs?: [ReactNode, string?][], tag?: ReactNode, actions?: ReactNode, back?: string, children?: ReactNode}) {
+  return <header className="page-head">
+    {crumbs && <nav className="cc-crumbs" aria-label="Breadcrumb">{crumbs.map(([label, href], i) => <span key={i}>{href ? <a href={href}>{label}</a> : <span aria-current="page">{label}</span>}{i < crumbs.length - 1 && <Icon name="chevron" />}</span>)}</nav>}
+    <div className="page-head__row">
+      <div className="page-head__text"><div className="head-title"><h1 className="cc-page-title">{title}</h1>{tag}</div>{sub && <p className="cc-lede">{sub}</p>}</div>
+      {(actions || back) && <div className="page-head__actions">{actions}{back && <a className="cc-btn" href={back}><Icon name="arrowLeft" />Back to list</a>}</div>}
+    </div>
+    {children}
+  </header>;
 }
-
-/* every page puts its title in the top bar; a detail page adds its breadcrumb above the title and its status beside it */
-export function PageHeader({title, sub, crumbs, actions, children}: {title: ReactNode, sub?: ReactNode, crumbs?: [ReactNode, string?][], actions?: ReactNode, children?: ReactNode}) {
-  if (!crumbs && !children) return <>
-    <InHeader><HeadTitle title={title} sub={sub} /></InHeader>
-    {actions && <header className="page-head page-head--bar"><div className="page-head__actions">{actions}</div></header>}
-  </>;
-  const inline = crumbs && !children;
-  return <>
-    <InHeader><div className="page-head__text">
-      {crumbs && <nav className="cc-crumbs" aria-label="Breadcrumb">{crumbs.map(([label, href], i) => <span key={i}>{href ? <a href={href}>{label}</a> : <span aria-current="page">{label}</span>}{i < crumbs.length - 1 && ' /'}</span>)}</nav>}
-      <div className="head-title"><h1 className="cc-page-title">{title}</h1>{inline && actions}</div>
-      {sub && <p className="cc-sub">{sub}</p>}
-    </div></InHeader>
-    {(children || (actions && !inline)) && <header className="page-head page-head--bar">{children}{actions && !inline && <div className="page-head__actions">{actions}</div>}</header>}
-  </>;
-}
+/* a numbered heading between groups of cards */
+export const SectionHead = ({n, title, note}: {n: string, title: ReactNode, note?: ReactNode}) => (
+  <div className="sec-head"><span className="sec-head__n" aria-hidden="true">{n}</span><h2>{title}</h2><i aria-hidden="true" />{note && <span className="cc-sub">{note}</span>}</div>
+);
+/* the filters of a page, in a white card under the title */
+export const FilterCard = ({label, children}: {label: string, children: ReactNode}) => <section className="filters" role="group" aria-label={label}>{children}</section>;
 
 /* a Download button that opens a short menu of formats; items are [label, hint, run, kind] with kind 'xls' or 'pdf' */
 /* a file-type icon: a page with a folded corner and its format on a coloured band */
@@ -62,7 +55,7 @@ export const FileIcon = ({kind}: {kind: FileKind}) => <svg className={`dlm__kind
   <text className="fi-text" x="15" y="34.6" textAnchor="middle">{kind.toUpperCase()}</text>
 </svg>;
 
-export function DownloadMenu({items, label = 'Download'}: {items: [string, string, () => void, FileKind][], label?: string}) {
+export function DownloadMenu({items, label = 'Export'}: {items: [string, string, () => void, FileKind][], label?: string}) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null), btn = useRef<HTMLButtonElement>(null), id = useId();
   const all = () => [...box.current!.querySelectorAll<HTMLElement>('[role="menuitem"]')];
@@ -87,7 +80,7 @@ export function DownloadMenu({items, label = 'Download'}: {items: [string, strin
     else if (e.key === 'Tab') setOpen(false);
   };
   return <div className="dlm" ref={box}>
-    <button type="button" ref={btn} className="cc-btn cc-btn--secondary dlm__btn" aria-haspopup="menu" aria-expanded={open} aria-controls={id}
+    <button type="button" ref={btn} className="cc-btn cc-btn--primary dlm__btn" aria-haspopup="menu" aria-expanded={open} aria-controls={id}
       onClick={() => setOpen(!open)} onKeyDown={e => { if (!open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); setOpen(true); } }}>
       <Icon name="download" /><span className="dlm__label">{label}</span><Icon name="chevron" className="dlm__chev" /></button>
     {open && <div className="fmenu dlm__menu" role="menu" id={id} aria-label={label} onKeyDown={key}>
@@ -98,32 +91,20 @@ export function DownloadMenu({items, label = 'Download'}: {items: [string, strin
   </div>;
 }
 
-/* a ring showing a share, as on Home: tone is blue, teal, green or amber, or color is any colour */
-export type Ring = {value: number, total: number, text: ReactNode, tone?: string, color?: string};
-export function FigRing({value, total, text, tone, color}: Ring) {
-  const r = 34, c = 2 * Math.PI * r, p = total ? Math.max(0, Math.min(1, value / total)) : 0;
-  return <svg className={`ring8 ring8--${tone || 'var'}`} style={color ? {'--c': color} as CSSProperties : undefined} viewBox="0 0 84 84" aria-hidden="true">
-    <circle className="ring8__track" cx="42" cy="42" r={r} />
-    <circle className="ring8__val" cx="42" cy="42" r={r} strokeDasharray={`${(c * p).toFixed(1)} ${c.toFixed(1)}`} transform="rotate(-90 42 42)" />
-    <text x="42" y="47" textAnchor="middle">{text}</text>
-  </svg>;
-}
 export const share = (v: number, t: number) => (t ? Math.round(v / t * 100) : 0) + '%';
 
-/* the figure cards at the top of a page: a ring when the figure is a share of something, else a tinted badge; numbers count up */
-export type StatItem = {label: string, value?: ReactNode, num?: number, format?: (n: number) => string, note?: ReactNode, icon?: string, tone?: string, href?: string, ring?: Omit<Ring, 'tone'>};
-export function StatCards({items, label = 'Summary'}: {items: StatItem[], label?: string}) {
-  return (
-    <section className="r8-cards" aria-label={label}>
-      {items.map(({label, value, num, format, note, icon, tone = 'blue', href, ring}) => {
-        const body = <>
-          {ring ? <FigRing tone={tone} {...ring} /> : <span className={`rbadge rbadge--${tone}`} aria-hidden="true"><Icon name={icon || 'info'} /></span>}
-          <span className="rcard__t"><span className="rcard__l">{label}</span><b>{num != null ? <CountUp value={num} format={format} /> : value}</b><small>{note}</small></span>
-        </>;
-        return href ? <a key={label} className="rcard" href={href}>{body}</a> : <div key={label} className="rcard rcard--static">{body}</div>;
-      })}
-    </section>
-  );
+/* the key figures of a page: one white card, a column each. pill: a small figure before the note, tinted by tone.
+   A figure can open a page (href) or filter the list below it (onPick, with on for the chosen one); numbers count up */
+export type Tone = '' | 'ok' | 'warn' | 'err' | 'teal';
+export type StatItem = {label: ReactNode, value?: ReactNode, num?: number, format?: (n: number) => string, note?: ReactNode, pill?: ReactNode, tone?: Tone, href?: string, onPick?: () => void, on?: boolean};
+export function StatCards({items, label = 'Summary', grid}: {items: StatItem[], label?: string, grid?: boolean}) {
+  return <section className={`kpis${grid ? ' kpis--grid' : ''}`} style={{'--n': grid ? 6 : items.length} as CSSProperties} aria-label={label}>
+    {items.map(({label, value, num, format, note, pill, tone, href, onPick, on}, i) => {
+      const body = <><span className="kpi__l">{label}</span><b className="kpi__v">{num != null ? <CountUp value={num} format={format} /> : value}</b>
+        <span className="kpi__n">{pill != null && <span className={`mpill${tone ? ' mpill--' + tone : ''}`}>{pill}</span>}<span>{note}</span></span></>;
+      return href ? <a key={i} className="kpi" href={href}>{body}</a> : onPick ? <button key={i} type="button" className="kpi" aria-pressed={!!on} onClick={onPick}>{body}</button> : <div key={i} className="kpi">{body}</div>;
+    })}
+  </section>;
 }
 
 const CLAIM_TONE: Record<string, string> = {Paid: 'done', Approved: 'approved', Processing: 'moving', 'Documents pending': 'waiting', Intimated: 'moving', Rejected: 'stopped'};
@@ -139,24 +120,6 @@ export const Avatar = ({name, size = 'sm'}: {name: string, size?: string}) => <s
 export const Person = ({name, sub}: {name: string, sub?: ReactNode}) => (
   <span className="person"><Avatar name={name} /><span className="cc-item__text"><span className="person__name">{name}</span>{sub && <span className="cc-sub">{sub}</span>}</span></span>
 );
-
-/* a clean list like the member portal's My Claims: one white card, rows split by hairlines.
-   The name is the row's link and covers the whole row; other links in the row sit above it. */
-export function List({children, empty = 'Nothing matches these filters.', label}: {children?: ReactNode, empty?: ReactNode, label?: string}) {
-  const has = Array.isArray(children) ? children.length > 0 : !!children;
-  return <ul className="hl-list" aria-label={label}>{has ? children : <li className="hl-empty">{empty}</li>}</ul>;
-}
-/* whatTitle: keep the description to one line and show all of it on hover */
-export function ListRow({href, tone, av, name, sub, what, whatSub, whatTitle, amt, amtSub, status, children}: {href: string, tone?: string, av: ReactNode, name: ReactNode, sub?: ReactNode, what: ReactNode, whatSub?: ReactNode, whatTitle?: string, amt: ReactNode, amtSub?: ReactNode, status: ReactNode, children?: ReactNode}) {
-  return <li className={`hl-row${tone ? ' hl-row--' + tone : ''}`}>
-    <span className="hl-av">{av}</span>
-    <span className="hl-who"><a className="hl-link" href={href}>{name}</a>{sub && <small>{sub}</small>}</span>
-    <span className="hl-what"><span className={whatTitle ? 'hl-main hl-main--one' : 'hl-main'} title={whatTitle}>{what}</span>{whatSub && <small>{whatSub}</small>}</span>
-    <span className="hl-amt"><b>{amt}</b>{amtSub && <small>{amtSub}</small>}</span>
-    <span className="hl-foot"><span className="hl-status">{status}</span><span className="hl-go">{children || <Icon name="chevron" />}</span></span>
-  </li>;
-}
-export const ListAvatar = ({name}: {name: string}) => <span className="cc-avatar cc-avatar--md" aria-hidden="true">{initials(name)}</span>;
 
 /* heads: strings; a head starting with "#" is a right-aligned number column */
 /* fit: text wraps so the table fits its card instead of scrolling sideways */
@@ -175,32 +138,21 @@ export function Row({href, onClick, selected, children}: {href?: string, onClick
     onKeyDown={e => { if (e.key === 'Enter' && e.target === e.currentTarget) open(); }}>{children}</tr>;
 }
 
-/* page numbers to show: the first, the last, and the ones around the current page; null is a gap */
-const pageList = (page: number, pages: number): (number | null)[] => {
-  if (pages <= 7) return Array.from({length: pages}, (_, i) => i);
-  const keep = new Set([0, pages - 1, page - 1, page, page + 1].filter(i => i >= 0 && i < pages));
-  if (page <= 2) [1, 2, 3].forEach(i => keep.add(i));
-  if (page >= pages - 3) [pages - 4, pages - 3, pages - 2].forEach(i => keep.add(i));
-  return [...keep].sort((a, b) => a - b).flatMap((p, i, a): (number | null)[] => i && p - a[i - 1] > 1 ? [null, p] : [p]);
-};
-export function Pager({page, per, total, onPage, label}: {page: number, per: number, total: number, onPage: (p: number) => void, label: ReactNode}) {
+/* the count and the page arrows, at the right of a table card's head */
+export function Pager({page, per, total, onPage}: {page: number, per: number, total: number, onPage: (p: number) => void}) {
   const pages = Math.max(1, Math.ceil(total / per));
-  return (
-    <div className="cc-row pager"><span className="cc-sub" role="status">{label}</span>
-      {pages > 1 && <nav className="pg" aria-label="Pages">
-        <button type="button" className="pg__b pg__arrow" disabled={page === 0} onClick={() => onPage(page - 1)} aria-label="Previous page"><Icon name="chevron" /></button>
-        {pageList(page, pages).map((p, i) => p == null ? <span key={'g' + i} className="pg__gap" aria-hidden="true">…</span>
-          : <button type="button" key={p} className="pg__b" aria-current={p === page ? 'page' : undefined} aria-label={'Page ' + (p + 1)} onClick={() => onPage(p)}>{p + 1}</button>)}
-        <button type="button" className="pg__b pg__arrow" disabled={page >= pages - 1} onClick={() => onPage(page + 1)} aria-label="Next page"><Icon name="chevron" /></button>
-      </nav>}
-    </div>
-  );
+  return <nav className="pager" aria-label="Pages"><span role="status"><b>{total ? page * per + 1 : 0}–{Math.min(total, (page + 1) * per)}</b> of <b>{total}</b></span>
+    <button type="button" className="cc-btn cc-btn--icon" disabled={page === 0} onClick={() => onPage(page - 1)} aria-label="Previous page"><Icon name="chevron" className="flip" /></button>
+    <button type="button" className="cc-btn cc-btn--icon" disabled={page >= pages - 1} onClick={() => onPage(page + 1)} aria-label="Next page"><Icon name="chevron" /></button>
+  </nav>;
 }
+/* the last cell of a row: a small button that opens it */
+export const OpenCell = ({href, what}: {href: string, what: string}) => <td className="open"><a className="cc-btn cc-btn--sm" href={href} aria-label={'Open ' + what}>Open</a></td>;
 
-/* a chip that opens a styled list (options: strings, or [value, label] pairs). Arrow keys move, Enter picks, Escape closes. */
-export function ChipSelect<V extends string | number = string>({label, value, onChange, options, placeholder, className}: {label: string, value: V | string | number, onChange: (v: V) => void, options: readonly Option[], placeholder?: string, className?: string}) {
+/* a labelled select that opens a styled list (options: strings, or [value, label] pairs). Arrow keys move, Enter picks, Escape closes. */
+export function ChipSelect<V extends string | number = string>({label, value, onChange, options, className}: {label: string, value: V | string | number, onChange: (v: V) => void, options: readonly Option[], className?: string}) {
   const opts = options.map(pair);
-  const found = opts.findIndex(o => String(o[0]) === String(value)), none = found < 0 && placeholder;
+  const found = opts.findIndex(o => String(o[0]) === String(value));
   const at = Math.max(0, found);
   const [open, setOpen] = useState(false), [hi, setHi] = useState(at);
   const box = useRef<HTMLDivElement>(null), btn = useRef<HTMLButtonElement>(null), id = useId();
@@ -222,16 +174,16 @@ export function ChipSelect<V extends string | number = string>({label, value, on
     else if (e.key === 'Escape') { e.preventDefault(); setOpen(false); }
     else if (e.key === 'Tab') setOpen(false);
   };
-  return <div className={`fchip-box${className ? ' ' + className : ''}`} ref={box}>
-    <button type="button" ref={btn} className={`fchip${placeholder && !none ? ' fchip--on' : ''}`} aria-haspopup="listbox" aria-expanded={open} aria-controls={id}
-      aria-activedescendant={open ? `${id}-${hi}` : undefined} aria-label={none ? label : `${label}: ${opts[at][1]}`} onClick={() => (open ? setOpen(false) : show())} onKeyDown={key}>
-      {!none && !placeholder && <span>{label}</span>}<b>{none ? placeholder : opts[at][1]}</b><Icon name="chevron" className="fchip__chev" />
+  return <div className={`fchip-box${className ? ' ' + className : ''}`} ref={box}><span className="fchip__l" aria-hidden="true">{label}</span><div className="rel">
+    <button type="button" ref={btn} className="fchip" aria-haspopup="listbox" aria-expanded={open} aria-controls={id}
+      aria-activedescendant={open ? `${id}-${hi}` : undefined} aria-label={`${label}: ${opts[at][1]}`} onClick={() => (open ? setOpen(false) : show())} onKeyDown={key}>
+      <b>{opts[at][1]}</b><Icon name="chevron" className="fchip__chev" />
     </button>
     {open && <ul className="fmenu" role="listbox" id={id} aria-label={label}>
       {opts.map(([v, l], i) => <li key={String(v)} id={`${id}-${i}`} role="option" aria-selected={i === found} className={i === hi ? 'is-hi' : undefined}
         onPointerEnter={() => setHi(i)} onClick={() => pick(i)}><span>{l}</span>{i === found && <Icon name="check" />}</li>)}
     </ul>}
-  </div>;
+  </div></div>;
 }
 
 /* options: strings, or [value, label] pairs */
@@ -258,12 +210,6 @@ export function useSlidePill(dep: unknown) {
   return ref;
 }
 
-/* the tabs at the left of a list's toolbar: [value, label, count] */
-export function ToolTabs<V extends string>({label, value, onChange, items}: {label: string, value: V, onChange: (v: V) => void, items: [V, ReactNode, number?][]}) {
-  const ref = useSlidePill(value);
-  return <div className="tt-seg" role="group" aria-label={label} ref={ref}><span className="slide-pill" aria-hidden="true" />
-  {items.map(([v, l, n]) => <button type="button" key={v} aria-pressed={value === v} onClick={() => onChange(v)}>{l}{n != null && <em>{n}</em>}</button>)}</div>;
-}
 export function Select({options, value, onChange, className = 'cc-select', ...rest}: {options: readonly Option[], value: string | number, onChange: (v: string) => void, className?: string, 'aria-label'?: string, id?: string, disabled?: boolean, required?: boolean}) {
   return <select className={className} value={value} onChange={e => onChange(e.target.value)} {...rest}>
     {options.map(o => { const [v, l] = pair(o); return <option key={String(v)} value={v}>{l}</option>; })}
@@ -337,6 +283,6 @@ export class PageGuard extends Component<{children: ReactNode}, {err: unknown}> 
     if (!this.state.err) return this.props.children;
     return <div className="state-box" role="alert"><Icon name="alert" /><h2>This page could not be shown</h2>
       <p className="cc-sub">Something went wrong while loading it. Your data is safe.</p>
-      <div className="cc-row"><button type="button" className="cc-btn cc-btn--primary" onClick={() => this.setState({err: null})}>Try again</button><a className="cc-btn cc-btn--secondary" href="#/overview">Go to Home</a></div></div>;
+      <div className="cc-row"><button type="button" className="cc-btn cc-btn--primary" onClick={() => this.setState({err: null})}>Try again</button><a className="cc-btn cc-btn--secondary" href="#/overview">Go to the dashboard</a></div></div>;
   }
 }

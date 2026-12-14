@@ -1,39 +1,34 @@
-/* pieces Home and Reports share: the filter bar, the rings and the analytics cards */
+/* pieces the Dashboard and Reports share: the filters, small charts and the analytics cards */
 import type {ReactNode} from 'react';
 import Icon from '../../components/Icon';
-import {Card, ChipSelect, DownloadMenu, useSlidePill} from '../../components/ui';
+import {Card, ChipSelect, DownloadMenu, Seg, useSlidePill} from '../../components/ui';
 import {Combo} from '../../components/charts';
-import * as S from '../../data/seed';
-import {POL, MONTHS, yr, exportCsv, type DashF} from './data';
+import {POL, MONTHS, yr, exportCsv, type DashF, type Period} from './data';
 
-/* a ring that shows what share of a figure something is; the words beside it say what the share means */
-export function Ring({value, total, text, tone}: {value: number, total: number, text: ReactNode, tone: string}) {
-  const r = 34, c = 2 * Math.PI * r, p = total ? Math.min(1, value / total) : 0;
-  return <svg className={`ring8 ring8--${tone}`} viewBox="0 0 84 84" aria-hidden="true">
-    <circle className="ring8__track" cx="42" cy="42" r={r} />
-    <circle className="ring8__val" cx="42" cy="42" r={r} strokeDasharray={`${(c * p).toFixed(1)} ${c.toFixed(1)}`} transform="rotate(-90 42 42)" />
-    <text x="42" y="47" textAnchor="middle">{text}</text>
-  </svg>;
-}
-
-/* a filter that looks like a small chip: its name, then the chosen value */
-export const FilterChip = ChipSelect;
-
-
-/* the filters for the whole page, with the CSV download on the right */
-export function DashFilters({f, set}: {f: DashF, set: (patch: Partial<DashF>) => void}) {
+const PERIODS: [Period, string][] = [['ytd', 'Year to date'], ['quarter', 'Quarter'], ['mtd', 'Month to date'], ['all', 'All time'], ['custom', 'Custom']];
+/* the filters for the whole page; inline puts each label beside its select, as in the dashboard's top row */
+export function DashFilters({f, set, inline}: {f: DashF, set: (patch: Partial<DashF>) => void, inline?: boolean}) {
   const monthOpts = MONTHS.map((m, i) => [i, yr(m)] as const);
-  return <>
-    <div className="r8-bar" role="group" aria-label="Filters for the whole page">
-      <FilterChip<DashF['period']> label="Period" value={f.period} onChange={period => set({period})} options={S.DPERIODS} />
-      <FilterChip<DashF['pol']> label="Policy" value={f.pol} onChange={pol => set({pol})} options={[['', 'All policies'], ...POL.map(p => [p.id, p.name] as const)]} />
-      <FilterChip<DashF['plan']> label="Plan" value={f.plan} onChange={plan => set({plan})} options={[['', 'All plans'], ['A', 'Plan A'], ['B', 'Plan B'], ['C', 'Plan C']]} />
-      {f.period === 'custom' && <><FilterChip label="From" value={f.from} onChange={v => set({from: +v})} options={monthOpts} /><FilterChip label="To" value={f.to} onChange={v => set({to: +v})} options={monthOpts} /></>}
-      <span className="cc-spacer" />
-      <DownloadMenu items={[['CSV', 'This page\'s figures as a spreadsheet', () => exportCsv(f), 'csv']]} />
-    </div>
+  return <div className={`dfilters${inline ? ' dfilters--inline' : ''}`} role="group" aria-label="Filters for the whole page">
+    <ChipSelect<DashF['pol']> label="Policy" value={f.pol} onChange={pol => set({pol})} options={[['', 'All policies'], ...POL.map(p => [p.id, p.name] as const)]} />
+    <ChipSelect<DashF['plan']> label="Plan" value={f.plan} onChange={plan => set({plan})} options={[['', 'All plans'], ['A', 'Plan A'], ['B', 'Plan B'], ['C', 'Plan C']]} />
+    <div className="fchip-box dfilters__per"><span className="fchip__l" aria-hidden="true">Period</span><Seg<Period> label="Period" value={f.period} onChange={period => set({period})} options={PERIODS} /></div>
+    {f.period === 'custom' && <><ChipSelect label="From" value={f.from} onChange={v => set({from: +v})} options={monthOpts} /><ChipSelect label="To" value={f.to} onChange={v => set({to: +v})} options={monthOpts} /></>}
+  </div>;
+}
+export const ExportButton = ({f}: {f: DashF}) => <DownloadMenu items={[['CSV', 'This page\'s figures as a spreadsheet', () => exportCsv(f), 'csv']]} />;
 
-  </>;
+/* small columns under a figure: the first month holds everyone already there, so it is the dark one */
+export const MiniBars = ({values, label}: {values: number[], label: string}) => { const max = Math.max(1, ...values);
+  return <span className="minib" role="img" aria-label={`${label}: ${values.join(', ')}`}>{values.map((v, i) => <i key={i} className={i ? undefined : 'on'} style={{height: Math.max(6, v / max * 100) + '%'}} />)}</span>; };
+
+/* three quarters of a circle, filled up to pct */
+export function GaugeArc({pct, label, sub}: {pct: number, label: string, sub: string}) {
+  const r = 50, c = 2 * Math.PI * r, arc = c * .75;
+  return <svg className="garc" viewBox="0 0 120 120" role="img" aria-label={label}>
+    <g transform="rotate(135 60 60)" fill="none" strokeWidth="11"><circle cx="60" cy="60" r={r} stroke="var(--gauge-track)" strokeDasharray={`${arc} ${c}`} />
+      <circle className="garc__v" cx="60" cy="60" r={r} stroke="var(--series-a)" strokeDasharray={`${arc * Math.min(100, pct) / 100} ${c}`} /></g>
+    <text x="60" y="62" textAnchor="middle" className="garc__n">{pct}%</text><text x="60" y="80" textAnchor="middle" className="garc__s">{sub}</text></svg>;
 }
 
 /* Policy analytics: one card shape and one bar chart for every figure; the highest bar is the coloured one */
@@ -62,8 +57,8 @@ export function AnCard({eyebrow, title, chip, seg, labels, values, int, axis, tt
   return <Card className="an-card" eyebrow={eyebrow} title={title} actions={chip}>
     {seg}
     <Combo key={values.join()} soFar={soFar} int={int} height={170} label={eyebrow} labels={labels} axis={axis} title={tt || (i => labels[i])}
-      bars={[{color: 'var(--series-b)', values: values.map((v, i) => i === top ? v : 0)}, {color: 'var(--bar-dim)', values: values.map((v, i) => i === top ? 0 : v)}]}
-      rows={i => [[i === top ? 'var(--series-b)' : 'var(--bar-dim)', what, unit(values[i])]]} />
+      bars={[{color: 'var(--series-a)', values: values.map((v, i) => i === top ? v : 0)}, {color: 'var(--bar-dim)', values: values.map((v, i) => i === top ? 0 : v)}]}
+      rows={i => [[i === top ? 'var(--series-a)' : 'var(--bar-dim)', what, unit(values[i])]]} />
     {note && <span className="an-note">{note}</span>}
   </Card>;
 }

@@ -1,14 +1,14 @@
 /* Reports: the key figures and policy analytics that used to sit at the bottom of Home */
 import {useState} from 'react';
-import {Card, Table, Row, PageHeader} from '../components/ui';
+import {Card, Table, Row, PageHeader, FilterCard, SectionHead} from '../components/ui';
 import {Combo, Spark, HBars, Legend, type HBar, type SparkItem} from '../components/charts';
 import * as S from '../data/seed';
 import * as R from '../data/requests';
 import {useFilters, go} from '../lib/store';
 import {useEndorsements} from '../api/queries';
 import type {Claim, EnType, Endorsement, PolId, Policy} from '../api/schema';
-import {POL, CLAIMS, MONTHS, HIST, PYEARS, CARE, HOSP, PROC, fmt, sh, ax, sum, yr, joinM, pct, empOf, polLives, periodLabel, dashData, lower, soFarOf, type DashF} from './dash/data';
-import {DashFilters, AnSeg, AnShell, AnCard, Arrow} from './dash/parts';
+import {POL, CLAIMS, MONTHS, HIST, PYEARS, CARE, HOSP, PROC, fmt, sh, ax, sum, yr, joinM, pct, empOf, premOf, periodLabel, dashData, lower, soFarOf, type DashF} from './dash/data';
+import {DashFilters, ExportButton, AnSeg, AnShell, AnCard, Arrow} from './dash/parts';
 
 /* a key figure: label, value, chip [tone, text, link?], colour, monthly values, group, note, link, how a value reads */
 type KFig = {l: string, v: string, chip: [string, string, string?], c: string, vals: number[], g: string, note: string, href: string, show: (v: number) => string};
@@ -21,11 +21,9 @@ export default function Reports() {
   const paid = L.filter(c => c.st === 'Paid'), rej = L.filter(c => c.st === 'Rejected'), pre = L.filter(c => c.type === 'Pre-auth'), rei = L.filter(c => c.type === 'Reimbursement');
   const outC = L.filter(c => c.st === 'Approved'), apprAmt = sum(dec, 'appr');
 
-  /* premium: with a plan chosen, a policy's premium is shared by the plan's lives on it */
-  const premOf = (p: Policy) => f.plan ? p.prem * polLives(p).filter(x => x.e.plan === f.plan).length / Math.max(1, polLives(p).length) : p.prem;
   /* by policy year: past years from the dummy history, the current year live */
-  const share = (p: Policy) => premOf(p) / p.prem, r1k = (n: number) => Math.round(n / 1000) * 1000;
-  const premY = pols.map(p => [...HIST[p.id].prem.map(x => r1k(p.prem * x * share(p))), premOf(p)]);
+  const share = (p: Policy) => premOf(p, f.plan) / p.prem, r1k = (n: number) => Math.round(n / 1000) * 1000;
+  const premY = pols.map(p => [...HIST[p.id].prem.map(x => r1k(p.prem * x * share(p))), premOf(p, f.plan)]);
   const paidY = pols.map(p => [...HIST[p.id].prem.map((x, k) => r1k(p.prem * x * HIST[p.id].paid[k] * share(p))), sum(CLAIMS.filter(c => inScope(c) && c.pol === p.id && c.st === 'Paid'), 'paid')]);
   const yTitle = (i: number) => 'Policy year ' + PYEARS[i] + (i === PYEARS.length - 1 ? ' (to date)' : '');
 
@@ -80,18 +78,18 @@ export default function Reports() {
 
 
   return <>
-    <PageHeader title="Reports" sub="Key figures and policy analytics" />
-    <DashFilters f={f} set={set} />
-    <div className="sec-head sec-head--first"><h2>Key figures</h2><span className="cc-sub">Each small line is the figure month by month, {lower(periodLabel(f))}</span></div>
+    <PageHeader crumbs={[['Dashboard', '#/overview'], ['Reports']]} title="Reports" sub="Key figures and policy analytics, by month and by policy year." actions={<ExportButton f={f} />} />
+    <FilterCard label="Report filters"><DashFilters f={f} set={set} /></FilterCard>
+    <SectionHead n="01" title="Key figures" note={`Each small line is the figure month by month, ${lower(periodLabel(f))}`} />
     <div className="kgrid">{kfig.map(k => <Card key={k.l} className="kcard">
-      <div className="kcard__top"><span className="cc-label">{k.l}</span><Arrow href={k.href} label={'See ' + k.l.toLowerCase()} /></div>
-      <div className="kcard__v"><span className="big-num">{k.v}</span>{k.chip[2] ? <a className="chip" href={k.chip[2]}>{k.chip[1]}</a> : <span className={`chip${k.chip[0] ? ' chip--' + k.chip[0] : ''}`}>{k.chip[1]}</span>}</div>
+      <div className="kcard__top"><span className="cc-eyebrow">{k.l}</span><Arrow href={k.href} label={'See ' + k.l.toLowerCase()} /></div>
+      <div className="kcard__v"><span className="cc-kpi">{k.v}</span>{k.chip[2] ? <a className="chip" href={k.chip[2]}>{k.chip[1]}</a> : <span className={`chip${k.chip[0] ? ' chip--' + k.chip[0] : ''}`}>{k.chip[1]}</span>}</div>
       <Spark bare soFar={soFarOf(last)} color={k.c} items={spark(k.vals, k.c, k.l, k.show)} />
       <div className="kcard__foot"><span><i className="key-dot" style={{background: k.c}} />{k.g}</span><span aria-hidden="true">·</span><span>{k.note}</span></div>
     </Card>)}</div>
 
 
-    <div className="sec-head"><h2>Policy analytics</h2><span className="cc-sub">{periodLabel(f)}{f.pol ? ' · ' + POL.find(p => p.id === f.pol)!.short : ''}{f.plan ? ' · plan ' + f.plan : ''}</span></div>
+    <SectionHead n="02" title="Policy analytics" note={periodLabel(f) + (f.pol ? ' · ' + POL.find(p => p.id === f.pol)!.short : '') + (f.plan ? ' · plan ' + f.plan : '')} />
     <div className="cc-row3 an-row">
       <AnCard eyebrow="Premium (PKR) · by policy year" title={sh(premV[premV.length - 1])} chip={<a className="chip" href="#/policy">{premPick.length} {premPick.length === 1 ? 'policy' : 'policies'}</a>}
         seg={<AnSeg label="Policy" value={af.prem} onChange={prem => setAf(x => ({...x, prem}))} options={[['', 'All'], ...pols.map(p => [p.id, p.short] as const)]} />}
@@ -151,6 +149,7 @@ export default function Reports() {
       </AnShell>
     </div>
 
+    <SectionHead n="03" title="Policies and endorsements" note={periodLabel(f)} />
     <div className="home-split">
       <Card flush className="pw-card" title="Policy-wise claims" eyebrow="Claims · by policy" sub="Select a policy to see its claims">
         <Table heads={['Policy', '#Claims', '#Pre-auth', '#Reimb.', '#Rejected', '#Approved (PKR)', '#Paid (PKR)']}>
@@ -164,7 +163,7 @@ export default function Reports() {
           <Legend items={pols.map(p => [`${p.short} ${pct(sum(dec.filter(c => c.pol === p.id), 'appr'), sum(dec, 'appr'))}`, `var(--pol-${p.id})`])} /></div>
       </Card>
       <div>
-        <Card eyebrow="Endorsements · by type and status" title="Endorsements sent" actions={<a className="cc-btn cc-btn--secondary cc-btn--sm" href="#/requests?sec=endorse">All endorsements</a>}>
+        <Card eyebrow="Endorsements · by type and status" title="Endorsements sent" actions={<a className="card-link" href="#/requests?sec=endorse">All endorsements</a>}>
           <div className="db-figs">{[['Sent', fmt(EN.length)], ['Open', fmt(EN.filter(r => R.EN_OPEN.includes(r.st)).length)], ['Premium added (PKR)', sh(effects.filter(v => v > 0).reduce((s, v) => s + v, 0))], ['Premium saved (PKR)', sh(Math.abs(effects.filter(v => v < 0).reduce((s, v) => s + v, 0)))]]
             .map(([l, v]) => <div key={l}><span className="cc-label">{l}</span><span className="cc-stat">{v}</span></div>)}</div>
           <Legend items={S.EN_GROUPS.map(g => [g[0], g[1]])} />

@@ -1,101 +1,89 @@
-import {useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode} from 'react';
+/* The page frame, as in the Third Party Administration System: the brand strip, a white header with search,
+   the section tabs, and the open section's own side menu. On small screens that menu is a drawer. */
+import {useEffect, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode} from 'react';
+import {useLocation} from '@tanstack/react-router';
 import Icon from './Icon';
-import {Avatar, TitleSlot} from './ui';
+import Search from './Search';
+import {Avatar} from './ui';
+import {TABS, menuOf} from './sections';
 import mark from '../../assets/crescentcare-mark.png';
 import {useNotifications, useReadNotifications} from '../api/queries';
-import {toast, openList, savedFilters, go, useUi, setTheme, setNavCollapsed} from '../lib/store';
-
-const NAV: [string, [string, string, string][]][] = [
-  ['', [['overview', 'Home', 'home'], ['reports', 'Reports', 'chart']]],
-  ['People', [['insured', 'Employees', 'users'], ['requests', 'Requests', 'swap']]],
-  ['Benefits', [['claims', 'Claims', 'claim'], ['policy', 'Policy and benefits', 'shield'], ['wellbeing', 'Wellbeing', 'heart']]],
-  ['Resources', [['downloads', 'Downloads', 'download']]],
-];
+import {toast, openList, openView, savedFilters, go, useUi, setTheme, setNavCollapsed} from '../lib/store';
 
 const wideQuery = matchMedia('(min-width: 1024px)');
 const useWide = () => useSyncExternalStore((f: () => void) => { wideQuery.addEventListener('change', f); return () => wideQuery.removeEventListener('change', f); }, () => wideQuery.matches);
 const closePopover = (e: MouseEvent<HTMLElement>) => e.currentTarget.closest<HTMLElement>('[popover]')!.hidePopover();
-
-/* the blue pill behind the current page: measured from the current link, so it slides to the next page */
-function useNavPill(section: string, collapsed: boolean) {
-  const nav = useRef<HTMLElement>(null);
-  useLayoutEffect(() => {
-    const box = nav.current; if (!box) return;
-    const pill = box.querySelector<HTMLElement>('.cc-nav__pill')!;
-    const place = () => {
-      const a = box.querySelector('a[aria-current="page"]');
-      if (!a) { pill.style.opacity = '0'; return; }
-      const b = box.getBoundingClientRect(), r = a.getBoundingClientRect();
-      pill.style.opacity = '1'; pill.style.width = r.width + 'px'; pill.style.height = r.height + 'px';
-      pill.style.transform = `translate(${r.left - b.left}px, ${r.top - b.top + box.scrollTop}px)`;
-    };
-    place();
-    const ro = new ResizeObserver(place); ro.observe(box);
-    return () => ro.disconnect();
-  }, [section, collapsed]);
-  return nav;
-}
+const plainClick = (e: MouseEvent) => !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button);
 
 export default function Shell({section, onSignOut, children}: {section: string, onSignOut: () => void, children: ReactNode}) {
-  const wide = useWide();
-  const [drawer, setDrawer] = useState(false), [slot, setSlot] = useState<HTMLDivElement | null>(null);
+  const wide = useWide(), {pathname} = useLocation();
+  const [drawer, setDrawer] = useState(false);
   const collapsed = useUi(s => s.navCollapsed), dark = useUi(s => s.theme === 'dark');
+  const filters = useUi(s => s.filters[section]);
   const notifs = useNotifications(), read = useReadNotifications();
   const unread = notifs.filter(n => !n.read).length;
-  const open = drawer && !wide;
+  const menu = menuOf(section, (filters || {}) as Record<string, unknown>), open = drawer && !wide && !!menu;
+  const onList = pathname === '/' + section, tabs = useRef<HTMLElement>(null);
 
-  useEffect(() => setDrawer(false), [section, wide]);
-  const navRef = useNavPill(section, collapsed);
+  useEffect(() => setDrawer(false), [pathname, wide]);
+  /* on a narrow screen the tabs scroll sideways; keep the open one in view */
+  useEffect(() => {
+    const box = tabs.current, a = box?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (box && a) box.scrollLeft = a.offsetLeft - (box.clientWidth - a.offsetWidth) / 2;
+  }, [section]);
   useEffect(() => {
     if (!open) return;
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setDrawer(false); };
     addEventListener('keydown', esc); return () => removeEventListener('keydown', esc);
   }, [open]);
 
-  const toggleNav = () => {
-    if (!wide) { setDrawer(false); return; }
-    setNavCollapsed(!collapsed);
-  };
-  const toggleTheme = () => setTheme(dark ? 'light' : 'dark');
-  const tip = (label: string) => wide && collapsed ? label : undefined;
+  const openClaims = (e: MouseEvent) => { const saved = savedFilters('claims'); if (saved && plainClick(e)) { e.preventDefault(); openList('claims', {...saved, dx: '', who: '', page: 0}, '#/claims'); } };
+  const toggleMenu = () => { if (wide) setNavCollapsed(!collapsed); else setDrawer(false); };
+  const toggleLabel = !wide ? 'Close the menu' : collapsed ? 'Expand the menu' : 'Collapse the menu';
 
   return <>
-    <button type="button" className="skip-link" onClick={() => { const h = document.querySelector<HTMLElement>('.cc-shell__main h1'); if (h) { h.tabIndex = -1; h.focus(); } }}>Skip to content</button>
-    <div className="cc-shell">
-      <aside className={`cc-sidenav${open ? ' is-open' : ''}`} id="sidenav" inert={!wide && !drawer}>
-        <div className="cc-sidenav__top">
-          <a className="cc-brand cc-sidenav__brand" href="#/overview" title={tip('Home')}><img className="cc-brand__mark" src={mark} alt="" width="38" height="38" /><div><b>CrescentCare</b><span>HR portal</span></div></a>
-          <button type="button" className="cc-btn cc-btn--icon cc-sidenav__toggle" onClick={toggleNav} aria-controls="sidenav" aria-label={wide ? (collapsed ? 'Expand the menu' : 'Collapse the menu') : 'Close the menu'}><Icon name="collapse" /></button>
+    <button type="button" className="skip-link" onClick={() => { const h = document.querySelector<HTMLElement>('.cc-view h1'); if (h) { h.tabIndex = -1; h.focus(); } }}>Skip to content</button>
+    <div className="cc-top" inert={open}>
+      <div className="cc-strip" aria-hidden="true"><i /><i /><i /></div>
+      <header className="cc-header">
+        {menu && <button type="button" className="cc-btn cc-btn--icon cc-header__menu" onClick={() => setDrawer(true)} aria-controls="sidenav" aria-expanded={open} aria-label={`Open the ${menu.title} menu`}><Icon name="menu" /></button>}
+        <a className="cc-brand" href="#/overview"><img className="cc-brand__mark" src={mark} alt="" width="38" height="38" /><b><span className="cc-brand__co">CrescentCare </span>HR Portal</b></a>
+        <span className="cc-spacer" />
+        <Search />
+        <button type="button" className="cc-btn cc-btn--icon" onClick={() => setTheme(dark ? 'light' : 'dark')} aria-label={dark ? 'Use light mode' : 'Use dark mode'} title={dark ? 'Light mode' : 'Dark mode'}><Icon name={dark ? 'sun' : 'moon'} /></button>
+        <button type="button" className="cc-btn cc-btn--icon" popoverTarget="notifMenu" aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}><Icon name="bell" />{unread > 0 && <span className="cc-badge">{unread}</span>}</button>
+        <div className="menu" id="notifMenu" popover="auto">
+          <div className="cc-row menu__head"><h4>Notifications</h4><button type="button" className="cc-btn cc-btn--ghost cc-btn--sm" onClick={() => { read.mutate('all'); toast('All notifications marked as read.'); }}>Mark all as read</button></div>
+          {notifs.map((n, i) => <button type="button" key={i} className={`item${n.read ? ' read' : ''}`} onClick={e => { closePopover(e); read.mutate(i); go(n.c ? '#/claim/' + n.c : n.go || '#/overview'); }}><span className="dot" /><span>{n.t}</span></button>)}
         </div>
-        <nav className="cc-nav" aria-label="Main" ref={navRef}>
-          <span className="cc-nav__pill" aria-hidden="true" />
-          {NAV.map(([group, links]) => <div className="cc-nav__group" key={group}>
-            {group && <span className="cc-nav__title">{group}</span>}
-            {links.map(([v, label, icon]) => <a key={v} href={'#/' + v} aria-current={section === v ? 'page' : undefined} title={tip(label)}
-              onClick={e => { setDrawer(false); const sc = savedFilters('claims'); if (v === 'claims' && sc) { e.preventDefault(); openList('claims', {...sc, dx: '', who: '', page: 0}, '#/claims'); } }}><Icon name={icon} /><span className="cc-nav__label">{label}</span></a>)}
+        <button type="button" className="cc-userchip" popoverTarget="userMenu"><Avatar name="Sara Malik" /><span><b>Sara Malik</b><span>HR, Acme Textiles</span></span></button>
+        <div className="menu" id="userMenu" popover="auto">
+          <div className="menu__who"><b>Sara Malik</b><div className="cc-sub">hr@acmetextiles.example</div><div className="cc-sub">Acme Textiles Ltd · Policy year 2026–27</div></div>
+          <button type="button" className="item menu__out" onClick={onSignOut}><Icon name="logout" />Sign out</button>
+        </div>
+      </header>
+      <nav className="cc-tabs" aria-label="Main" ref={tabs}>
+        {TABS.map(([id, label]) => <a key={id} href={'#/' + id} aria-current={section === id ? 'page' : undefined} onClick={id === 'claims' ? openClaims : undefined}>{label}</a>)}
+      </nav>
+    </div>
+
+    <div className="cc-shell">
+      {menu && <aside className={`cc-sidenav${open ? ' is-open' : ''}`} id="sidenav" inert={!wide && !drawer}>
+        <div className="cc-sidenav__top"><h2>{menu.title}</h2>
+          <button type="button" className="cc-btn cc-btn--icon cc-sidenav__toggle" onClick={toggleMenu} aria-controls="sidenav" aria-label={toggleLabel} title={toggleLabel}><Icon name="chevron" /></button></div>
+        <nav className="cc-nav" aria-label={menu.title}>
+          {menu.groups.map(([group, items]) => <div className="cc-nav__group" key={group}>
+            <span className="cc-nav__title">{group}</span>
+            {items.map(x => <a key={x.label} href={x.href} title={wide && collapsed ? x.label : undefined}
+              aria-current={(x.on ? onList && x.on((filters || {}) as Record<string, unknown>) : x.href.startsWith('#' + pathname)) ? 'page' : undefined}
+              onClick={e => { if (plainClick(e)) { e.preventDefault(); setDrawer(false); openView(x.href); } }}><Icon name={x.icon} /><span className="cc-nav__label">{x.label}</span></a>)}
           </div>)}
         </nav>
-        <div className="org"><Avatar name="Acme Textiles" /><span className="cc-nav__label"><b>Acme Textiles Ltd</b><span>Policy year 2026–27</span></span></div>
-      </aside>
+      </aside>}
       {open && <div className="cc-sidenav-scrim" onClick={() => setDrawer(false)} />}
-
       <div className="cc-shell__main" inert={open}>
-        <header className="cc-header">
-          <button type="button" className="cc-btn cc-btn--icon cc-header__menu" onClick={() => setDrawer(true)} aria-controls="sidenav" aria-expanded={open} aria-label="Open the menu"><Icon name="menu" /></button>
-          <div className="cc-header__title" ref={setSlot} />
-          <button type="button" className="cc-btn cc-btn--icon" popoverTarget="notifMenu" aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}><Icon name="bell" />{unread > 0 && <span className="cc-badge">{unread}</span>}</button>
-          <div className="menu" id="notifMenu" popover="auto">
-            <div className="cc-row menu__head"><h4>Notifications</h4><button type="button" className="cc-btn cc-btn--ghost cc-btn--sm" onClick={() => { read.mutate('all'); toast('All notifications marked as read.'); }}>Mark all as read</button></div>
-            {notifs.map((n, i) => <button type="button" key={i} className={`item${n.read ? ' read' : ''}`} onClick={e => { closePopover(e); read.mutate(i); go(n.c ? '#/claim/' + n.c : n.go || '#/overview'); }}><span className="dot" /><span>{n.t}</span></button>)}
-          </div>
-          <button type="button" className="cc-userchip" popoverTarget="userMenu"><Avatar name="Sara Malik" /><span className="hide-sm"><b>Sara Malik</b><span>HR department</span></span></button>
-          <div className="menu" id="userMenu" popover="auto">
-            <div className="menu__who"><b>Sara Malik</b><div className="cc-sub">hr@acmetextiles.example</div></div>
-            <button type="button" className="item menu__theme" role="switch" aria-checked={dark} onClick={toggleTheme}><Icon name="moon" /><span>Dark mode</span><span className="cc-switch" aria-hidden="true" /></button>
-            <button type="button" className="item menu__out" onClick={onSignOut}><Icon name="logout" />Sign out</button>
-          </div>
-        </header>
-        <main className="cc-view"><TitleSlot.Provider value={slot}>{children}</TitleSlot.Provider></main>
+        <div className="cc-backdrop" aria-hidden="true" />
+        <main className={`cc-view${section === 'overview' ? ' cc-view--dash' : ''}`}>{children}</main>
       </div>
     </div>
   </>;

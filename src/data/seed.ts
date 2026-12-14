@@ -138,8 +138,6 @@ export const MLAST = MONTHS.length - 1;
    and claims paid as a share of each year's premium. The current year (2026-27) comes from the live data. */
 export const PYEARS = ['2022-23', '2023-24', '2024-25', '2025-26', '2026-27'];
 export const HIST: Record<PolId, {prem: number[], paid: number[]}> = {fam: {prem: [.71, .78, .85, .93], paid: [.62, .68, .71, .66]}, par: {prem: [.74, .80, .87, .94], paid: [.58, .73, .69, .75]}, opd: {prem: [.72, .79, .86, .92], paid: [.70, .64, .72, .68]}};
-export const DPERIODS: [string, string][] = [['ytd', 'Policy year to date'], ['quarter', 'Quarter'], ['mtd', 'Month to date'], ['all', 'All time'], ['custom', 'Custom']];
-export const SGROUPS: [string, string, ClaimStatus[], ClaimStatus][] = [['Paid', 'var(--st-paid)', ['Paid'], 'Paid'], ['Approved, not yet paid', 'var(--st-appr)', ['Approved'], 'Approved'], ['Being processed', 'var(--st-proc)', ['Processing', 'Intimated'], 'Processing'], ['Documents pending', 'var(--st-docs)', ['Documents pending'], 'Documents pending'], ['Rejected', 'var(--st-rej)', ['Rejected'], 'Rejected']];
 export const EN_GROUPS: [string, string, string[]][] = [['Endorsed', 'var(--st-paid)', ['Endorsed']], ['Being reviewed', 'var(--st-proc)', ['Sent', 'Under review']], ['Information needed', 'var(--st-docs)', ['Information needed']], ['Rejected or withdrawn', 'var(--st-rej)', ['Rejected', 'Withdrawn']]];
 export const DBANDS = ['0-17', '18-29', '30-39', '40-49', '50-59', '60+'], dBand = (a: number) => a <= 17 ? 0 : a <= 29 ? 1 : a <= 39 ? 2 : a <= 49 ? 3 : a <= 59 ? 4 : 5;
 export const MEMBY = Object.fromEntries(MEMBERS.map(x => [x.code, x]));

@@ -1,11 +1,10 @@
 import {useEffect} from 'react';
 import Icon from '../components/Icon';
 import {Card, PageHeader, Tag, Note, Person} from '../components/ui';
-import RevisionForm from '../forms/RevisionForm';
 import * as S from '../data/seed';
 import * as R from '../data/requests';
 import {WB_GROUPS, wbDx} from '../data/wellbeing';
-import {openModal, go} from '../lib/store';
+import {newRevision, go} from '../lib/store';
 import {useRevisions} from '../api/queries';
 import type {Claim} from '../api/schema';
 import type {PageProps} from '../router';
@@ -21,7 +20,7 @@ function OverLimit({c}: {c: Claim}) {
     <Card title="Limit used up on this claim" sub={`PKR ${S.fmt(c.over)} not covered: ${R.limitWhy(c)}. The employee can ask, through you, for it to be paid from another benefit within the policy, the corporate pool or ex-gratia.`}>
       {r && it && <a className="cc-item" href={'#/benefit/' + r.id}><span className="cc-item__text"><span className="cc-item__title">Claim revision {r.id}</span><span className="cc-sub">PKR {S.fmt(it.amt)} requested · {R.itemDecision(it)}</span></span><Tag st={it.st} map={R.CL_ST} /></a>}
       {it?.st === 'Approved' && <Note kind="ok"><strong>Paid on revision:</strong> PKR {S.fmt(it.appr)} from {R.srcLabel(it).replace(/^C/, 'c')}.</Note>}
-      {R.brFree(c) && <button type="button" className="cc-btn cc-btn--secondary start" onClick={() => openModal('Claim revision request', <RevisionForm claimNo={c.no} />, true)}>Claim revision request</button>}
+      {R.brFree(c) && <button type="button" className="cc-btn cc-btn--secondary start" onClick={() => newRevision(c.no)}>Claim revision request</button>}
     </Card>
   );
 }
@@ -38,7 +37,7 @@ export default function ClaimDetail({arg}: PageProps) {
     ...paid];
 
   return <>
-    <PageHeader crumbs={[['Claims', '#/claims'], [c.no]]} title={`Claim ${c.no}`} sub={`${S.polName(c.pol)} · ${c.type}`} actions={<Tag st={c.st} />} />
+    <PageHeader crumbs={[['Claims', '#/claims'], [c.no]]} title={`Claim ${c.no}`} sub={`${S.polName(c.pol)} · ${c.type === 'Pre-auth' ? 'Pre-auth (cashless)' : c.type}`} tag={<Tag st={c.st} />} back="#/claims" />
     <div className="cd-page">
       <Card className="cd-sum">
         <a href={'#/person/' + c.emp} className="plain"><Person name={c.name} sub={`Patient: ${c.rel === 'Self' ? 'self' : `${c.patient} (${c.rel.toLowerCase()})`}`} /></a>

@@ -1,13 +1,12 @@
 import {useEffect, useState, type FormEvent, type ReactNode} from 'react';
 import {Card, PageHeader, Table, Tag, Note, Facts} from '../components/ui';
 import Icon from '../components/Icon';
-import EndorsementForm from '../forms/EndorsementForm';
 import * as S from '../data/seed';
 import * as R from '../data/requests';
 import type {EnPerson, Endorsement as EndorsementT} from '../api/schema';
 import type {PageProps} from '../router';
 import {useEndorsements, useInsurerStep, useReplyEndorsement, useWithdrawEndorsement} from '../api/queries';
-import {csv, pdf, toast, openModal, closeModal, go, useDemo} from '../lib/store';
+import {csv, pdf, toast, openModal, closeModal, go, newEndorsement, useDemo} from '../lib/store';
 
 function Withdraw({r, onYes}: {r: EndorsementT, onYes: () => void}) {
   return <>
@@ -73,7 +72,7 @@ export default function Endorsement({arg}: Pick<PageProps, 'arg'>) {
   } satisfies Record<EndorsementT['st'], ReactNode>)[r.st];
 
   return <>
-    <PageHeader crumbs={[['Requests', '#/requests?sec=endorse'], ['Endorsements', '#/requests?sec=endorse'], [r.id]]} title={R.EN_TYPES[r.type]} actions={<Tag st={r.st} map={R.EN_ST} />} />
+    <PageHeader crumbs={[['Requests', '#/requests?sec=endorse'], ['Endorsements', '#/requests?sec=endorse'], [r.id]]} title={R.EN_TYPES[r.type]} sub={`${r.id} · ${R.enWho(r)}`} tag={<Tag st={r.st} map={R.EN_ST} />} back="#/requests?sec=endorse" />
     <div className="cc-split">
       <div className="cc-stack wide-gap">
         <Card title="Status"><EnSteps r={r} />{status}{r.reply && <div><span className="cc-eyebrow">Your reply</span><p className="quote">{r.reply}</p></div>}</Card>
@@ -89,12 +88,11 @@ export default function Endorsement({arg}: Pick<PageProps, 'arg'>) {
           {r.st === 'Endorsed' && <button type="button" className="cc-btn cc-btn--secondary" onClick={() => pdf(`Endorsement letter ${r.endNo}`)}>Endorsement letter (PDF)</button>}
           {open && <button type="button" className="cc-btn cc-btn--secondary" onClick={withdraw}>Withdraw request</button>}
           {demoOn && ['Sent', 'Under review'].includes(r.st) && <button type="button" className="cc-btn cc-btn--ghost" onClick={simulate}>Demo: simulate the insurer's response</button>}
-          {['Rejected', 'Withdrawn'].includes(r.st) && <button type="button" className="cc-btn cc-btn--secondary" onClick={() => openModal('New endorsement', <EndorsementForm type={r.type} emp={r.emp || ''} mode={r.mode} />, true)}>Send a new request</button>}
-          <a className="cc-btn cc-btn--ghost" href="#/requests?sec=endorse">Back to all endorsements</a>
+          {['Rejected', 'Withdrawn'].includes(r.st) && <button type="button" className="cc-btn cc-btn--secondary" onClick={() => newEndorsement({type: r.type, emp: r.emp || '', mode: r.mode})}>Send a new request</button>}
         </div></Card>
       </div>
     </div>
-        <Card flush={!form} title={form ? 'Completed form' : R.FORM_NAME[r.type]} sub={form ? 'Sent as attached files' : `${S.fmt(n!)} ${n === 1 ? 'person' : 'people'} affected · CNIC numbers are partly hidden on screen`}
+    <Card flush={!form} title={form ? 'Completed form' : R.FORM_NAME[r.type]} sub={form ? 'Sent as attached files' : `${S.fmt(n!)} ${n === 1 ? 'person' : 'people'} affected · CNIC numbers are partly hidden on screen`}
       actions={!form && <button type="button" className="cc-btn cc-btn--secondary cc-btn--sm" onClick={() => csv(R.FORM_NAME[r.type].replace(/ /g, '-') + '-' + r.id, [cols, ...R.formRows(r)])}>Download as form (Excel)</button>}>
       {form ? <div className="cc-list">{r.files!.map((file: {name: string, size: number, url?: string}, i) => <div className="cc-item" key={i}><span className="dlicon"><Icon name="file" /></span><span className="cc-item__text"><span className="cc-item__title">{file.name}</span><span className="cc-sub">{R.fSize(file.size)}{i === 0 && ' · ' + R.FORM_NAME[r.type]}</span></span>
         <button type="button" className="cc-btn cc-btn--secondary cc-btn--sm" onClick={() => file.url ? window.open(file.url, '_blank') : toast(`Demo: "${file.name}" would open here.`)}>Open</button></div>)}</div>
