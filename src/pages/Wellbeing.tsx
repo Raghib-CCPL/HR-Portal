@@ -61,7 +61,7 @@ export default function Wellbeing() {
   const name = g.n.toLowerCase();
 
   return <>
-    <PageHeader title="Wellbeing" sub="What is making people claim, and what to check at work" />
+    <PageHeader crumbs={[['Dashboard', '#/overview'], ['Wellbeing']]} title="Wellbeing" sub="What is making people claim, and what to check at work." />
     <div className="cc-grid2 wb-top">
       <div className="wb-col">
       <Card title="Main causes of claims" sub="Top 5, most claims first. ↑ more than before, ↓ fewer, → steady (last 3 months against the months before). Select one to see it beside the list.">

@@ -3,7 +3,7 @@ import Icon from '../components/Icon';
 import mark from '../../assets/crescentcare-mark.png';
 import {toast, useDemo} from '../lib/store';
 
-/* sign-in, look 4 (2026-12-11): light split; a faint large logo, a two-tone headline, the three points as small cards and the privacy note as a card */
+/* sign-in, look 4 (2026-12-11), in the TPA look since 2026-12-14: light split; a faint large logo, the headline, the three points as small cards and the privacy note as a card */
 const POINTS: [string, string, string, string][] = [['claim', 'blue', 'Every claim', 'Cashless and reimbursement, intimation to payment'], ['users', 'teal', 'Every member', 'Add, change and remove without paperwork'], ['heart', 'green', 'Health patterns', 'Grouped diagnosis trends, with what to check']];
 const COMPANIES: Record<string, string> = {'2001-004': 'Acme Textiles'}; // demo: the company a code belongs to
 
@@ -17,11 +17,12 @@ export default function Login({onSignIn}: {onSignIn: () => void}) {
   const company = COMPANIES[f.code.trim()];
   return (
     <div className="login">
+      <div className="cc-strip login-top" aria-hidden="true"><i /><i /><i /></div>
       <section className="login-brand">
         <img className="login-wm" src={mark} alt="" />
         <div className="cc-brand"><img className="cc-brand__mark" src={mark} alt="" width="38" height="38" /><div><b>CrescentCare</b><span>HR portal</span></div></div>
         <div className="login-lead">
-          <h1>Your team's health cover, <span>clearly.</span></h1>
+          <h1>Your team's health cover, clearly.</h1>
           <p>One place for HR to follow claims, manage who is covered and understand workplace health.</p>
         </div>
         <ul className="login-points">{POINTS.map(([i, tone, t, s]) => <li key={t}><span className={`login-pi login-pi--${tone}`}><Icon name={i} /></span><b>{t}</b><span>{s}</span></li>)}</ul>

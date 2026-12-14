@@ -1,6 +1,8 @@
 import {useState} from 'react';
 import {PageHeader, FileIcon} from '../components/ui';
 import Icon from '../components/Icon';
+import {useFilters} from '../lib/store';
+import type {PageProps} from '../router';
 
 /* [file, name, what it is for, size in KB, who uses it] */
 type DlFile = [file: string, name: string, note: string, kb: number, who: string];
@@ -28,16 +30,16 @@ const KEY = 'hrp-downloaded';
 /* the list is written only by this page, as JSON of file names; nothing saved reads as null */
 const readDone = (): string[] => { try { return (JSON.parse(localStorage.getItem(KEY) ?? 'null') as string[] | null) || []; } catch { return []; } };
 
-export default function Downloads() {
-  const [tab, setTab] = useState<Folder | ''>('');
+export default function Downloads({query}: Pick<PageProps, 'query'>) {
+  const [{folder: tab}, set] = useFilters<{folder: Folder | ''}>('downloads', {folder: ''}, query && {folder: GROUPS.find(g => g[0] === query.get('folder'))?.[0] || ''});
+  const setTab = (folder: Folder | '') => set({folder});
   const [done, setDone] = useState(readDone);
   const mark = (file: string) => { const next = [...new Set([...done, file])]; setDone(next); try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* private mode: lasts this visit */ } };
   const open = GROUPS.find(g => g[0] === tab);
   const files = open ? open[3].map((f): [Folder, ...DlFile] => [open[0], ...f]) : GROUPS.flatMap(g => g[3].map((f): [Folder, ...DlFile] => [g[0], ...f]));
 
   return <div className="dlf">
-    <PageHeader title="Downloads" sub="Panel lists and forms, as PDF" />
-    <h2 className="dlf-h">Folders</h2>
+    <PageHeader crumbs={[['Downloads', '#/downloads?all=1'], [open ? open[1] : 'All files']]} title="Downloads" sub="Panel lists and forms, as PDF." />
     <div className="dlf-folders">{GROUPS.map(([k, title, sub, list]) => {
       const got = list.filter(f => done.includes(f[0])).length;
       return <button type="button" key={k} className={`dlf-folder dlf-folder--${k}`} aria-pressed={tab === k} onClick={() => setTab(tab === k ? '' : k)} title={sub}>
