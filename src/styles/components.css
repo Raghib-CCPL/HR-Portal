@@ -29,7 +29,7 @@ a:hover { text-decoration: underline; }
 .cc-brand:hover { text-decoration: none; }
 .cc-brand__mark { width: 38px; height: 38px; flex: none; }
 .cc-brand b { display: block; font-size: 15px; line-height: 18px; font-weight: 600; color: var(--ink); }
-.cc-brand span span, .cc-brand div span { display: block; font-size: 12px; line-height: 15px; color: var(--mute); }
+.cc-brand div span { display: block; font-size: 12px; line-height: 15px; color: var(--mute); }
 .cc-spacer { flex: 1 1 auto; }
 .cc-search { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; border: 1px solid transparent; border-radius: var(--radius-pill); background: var(--surface-2); flex: 1 1 280px; max-width: 480px; margin-left: 12px; transition: border-color .15s, background-color .15s; }
 .cc-search:focus-within { background: var(--surface); border-color: var(--accent); }
@@ -104,7 +104,6 @@ a.cc-item:hover .cc-item__title { text-decoration: underline; }
 .cc-tag--info { background: var(--soft); color: var(--on-soft); }
 .cc-tag--teal { background: var(--teal-soft); color: var(--teal-ink); }
 .cc-tag--delta { font-family: var(--font-mono); }
-.cc-dot { width: 7px; height: 7px; border-radius: var(--radius-pill); background: currentColor; flex: none; }
 .cc-banner { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-radius: var(--radius-stat); background: var(--soft); color: var(--on-soft); font-size: 13px; line-height: 19px; }
 .cc-banner svg { width: 16px; height: 16px; flex: none; margin-top: 2px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .cc-banner--warn { background: var(--warn-soft); color: var(--warn-ink); }
@@ -281,24 +280,8 @@ a.cc-item:hover .cc-item__title { text-decoration: underline; }
 
 /* ---------- overview dashboard ---------- */
 
-.db-live { display: inline-flex; align-items: center; gap: 8px; }
-.db-live .cc-dot { color: var(--success); }
-.db-donut { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
-.db-donut svg { width: 170px; height: 170px; flex: none; }
-.db-donut circle.hit { cursor: pointer; }
-.db-donut circle.hit:focus-visible { stroke-width: 22; }
-.db-donut__leg { flex: 1 1 220px; display: flex; flex-direction: column; min-width: 0; }
-.db-donut__leg a { display: flex; align-items: center; gap: 10px; min-height: 40px; border-top: 1px solid var(--hair); font-size: 13px; color: var(--ink); text-decoration: none; }
-.db-donut__leg a:first-child { border-top: 0; }
-.db-donut__leg a:hover span { text-decoration: underline; }
-.db-donut__leg span { flex: 1; min-width: 0; }
-.db-donut__leg b, .db-donut__leg em { font: 400 12.5px/18px var(--font-mono); font-style: normal; font-variant-numeric: tabular-nums; text-align: right; }
-.db-donut__leg b { color: var(--ink); font-weight: 600; min-width: 32px; }
-.db-donut__leg em { color: var(--mute); min-width: 40px; }
-
 .db-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); gap: 12px; }
 .db-figs > div { display: flex; flex-direction: column; gap: 2px; }
-.db-warn { color: var(--warn-ink); }
 .db-fill { flex: 1; min-height: 220px; }
 .cc-card__head > .cc-legend { flex-direction: row; gap: 14px; }
 
@@ -313,7 +296,6 @@ a.cc-item:hover .cc-item__title { text-decoration: underline; }
 
 @media (max-width: 640px) {
   :root { --space-gutter: 16px; }
-  .hide-sm { display: none; }
   .cc-btn--sm, .cc-seg button, .cc-select { min-height: 44px; }
   .cc-seg { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
   .cc-seg button { flex: none; white-space: nowrap; }
@@ -323,14 +305,12 @@ a.cc-item:hover .cc-item__title { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
 
 /* ---------- chart motion: draw once on render; then a slow highlight, only on cards on screen ([data-live]) and unless paused ([data-motion] on html). --i staggers columns, arcs and rows ---------- */
-.flow { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   .ln { stroke-dasharray: 1 2; animation: draw 1.2s ease-out backwards; }
   .ar, .pt { animation: appear .6s .7s ease-out backwards; }
   .col { transform-box: fill-box; transform-origin: bottom; animation: grow-y .9s ease-out backwards; }
   .arc { animation: sweep 1s ease-out backwards; }
-  .cc-bar > * { position: relative; overflow: hidden; transform-origin: left; animation: grow-x .9s ease-out backwards; }
-  html:not([data-motion]) [data-live] .flow { display: inline; fill: none; opacity: .65; stroke-width: 7; stroke-linecap: round; stroke-dasharray: .001 2; pointer-events: none; animation: flow 7s 1.4s steps(140) infinite both; } /* 20 fps: smooth enough, about half the repaint cost */
+  .cc-bar > * { position: relative; overflow: hidden; transform-origin: left; animation: grow-x .9s ease-out backwards; } /* 20 fps: smooth enough, about half the repaint cost */
   html:not([data-motion]) [data-live] .col { animation: grow-y .9s ease-out backwards, glow 6s calc(1.2s + var(--i, 0) * .25s) ease-in-out infinite; }
   html:not([data-motion]) [data-live] .arc { animation: sweep 1s ease-out backwards, glow 6s calc(1.2s + var(--i, 0) * .5s) ease-in-out infinite; }
   html:not([data-motion]) [data-live] .cc-bar > *::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--glint) 45%, transparent), transparent); transform: translateX(-100%); animation: sheen 6s calc(1.2s + var(--i, 0) * .2s) ease-in-out infinite; }
