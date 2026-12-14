@@ -46,7 +46,7 @@ export default function Reports() {
   const polsOfEnd = (r: Endorsement): PolId[] => { if (r.pol) return [r.pol]; const people: {rel: string, pols?: PolId[]}[] = r.emp ? empOf(r.emp).members : r.people || []; return [...new Set(people.flatMap(x => x.pols || R.polsFor(x.rel)))]; };
   const endPlan = (r: Endorsement) => r.plan || (r.emp ? empOf(r.emp).plan : ''), endM = (r: Endorsement) => (r.sent.getFullYear() - 2026) * 12 + r.sent.getMonth() - 3;
   // the other analytics cards: each has its own small filter
-  const [bf, setBf] = useState({pol: '', age: 'amt', rel: '', care: 'amt', prov: 'amt', emp: 'n'});
+  const [bf, setBf] = useState({pol: '', age: 'amt', rel: '', care: 'amt', prov: 'amt', emp: 'amt'});
   const LY = PYEARS.length - 1, pPick = bf.pol && pols.some(p => p.id === bf.pol) ? pols.filter(p => p.id === bf.pol) : pols;
   const pv2 = PYEARS.map((_, i) => pPick.reduce((t, p) => t + premY[pols.indexOf(p)][i], 0)), pd2 = PYEARS.map((_, i) => pPick.reduce((t, p) => t + paidY[pols.indexOf(p)][i], 0));
   const ageV = ages.map(row => row.map(a => bf.age === 'amt' ? sum(a, 'appr') : a.length));
@@ -142,7 +142,7 @@ export default function Reports() {
         <HBars key={'pv' + bf.prov} format={bf.prov === 'amt' ? v => 'PKR ' + sh(v) : v => v + (v === 1 ? ' claim' : ' claims')} items={provI} />
       </AnShell>
       <AnShell eyebrow="Employees · top 5" title={fmt(empN)} chip={<span className="chip">employees claimed</span>}
-        seg={<AnSeg label="Rank by" value={bf.emp} onChange={emp => setBf(x => ({...x, emp}))} options={[['n', 'Claims'], ['amt', 'Approved amount']]} />}
+        seg={<AnSeg label="Rank by" value={bf.emp} onChange={emp => setBf(x => ({...x, emp}))} options={[['amt', 'Approved amount'], ['n', 'Claims']]} />}
         note={topE[0] ? `${empOf(topE[0].id).name} leads, with ${bf.emp === 'n' ? topE[0].n + ' claims' : 'PKR ' + sh(topE[0].amt) + ' approved'} for the family.` : ''}>
         <HBars key={'em' + bf.emp} format={bf.emp === 'n' ? v => v + (v === 1 ? ' claim' : ' claims') : v => 'PKR ' + sh(v)} onPick={i => go('#/person/' + topE[i].id)}
           items={topE.map(x => [`${empOf(x.id).name} · ${x.id}`, bf.emp === 'n' ? x.n : x.amt, '', ''])} />
