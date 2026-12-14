@@ -1,5 +1,5 @@
 /* App state that is not server data, in one Zustand store: sign-in, theme, menu, dialog, toast, demo switch, saved list filters. */
-import {useState, type ReactNode} from 'react';
+import {useLayoutEffect, useState, type ReactNode} from 'react';
 import {create} from 'zustand';
 import {navigate} from './nav';
 
@@ -48,9 +48,19 @@ export const go = (hash: string) => navigate(hash.replace(/^#/, ''));
 export const savedFilters = <T extends object>(key: string) => useUi.getState().filters[key] as T | undefined;
 export function useFilters<T extends object>(key: string, init: T, override?: Partial<T> | null | false) {
   const [f, set] = useState<T>(() => override ? {...init, ...override} : savedFilters<T>(key) || init);
-  useUi.getState().filters[key] = f;
+  /* kept in the store, so the section menu can mark the view that is open */
+  useLayoutEffect(() => useUi.setState(s => ({filters: {...s.filters, [key]: f}})), [key, f]);
   return [f, (patch: Partial<T>) => set(old => ({...old, page: 0, ...patch}))] as const;
 }
+/* open a view from the section menu; when its address is already open, start the page afresh with that view's filters */
+export function openView(href: string) {
+  if (decodeURIComponent(location.hash.replace(/\+/g, ' ')) === href) useUi.setState(s => ({nav: s.nav + 1}));
+  else go(href);
+}
+/* the two request forms, each on its own page */
+const query = (o: Record<string, string | undefined>) => { const q = new URLSearchParams(Object.entries(o).filter((e): e is [string, string] => !!e[1])).toString(); return q ? '?' + q : ''; };
+export const newEndorsement = (o: {type?: string, emp?: string, mode?: string} = {}) => go('#/new-endorsement' + query(o));
+export const newRevision = (claim?: string) => go('#/new-revision' + query({claim}));
 /* open a list with these filters, even when it is the page already shown */
 export function openList(key: string, value: object, hash: string) {
   useUi.setState(s => ({filters: {...s.filters, [key]: value}, nav: s.nav + 1}));
