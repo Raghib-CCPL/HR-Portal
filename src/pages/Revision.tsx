@@ -30,7 +30,7 @@ export default function Revision({arg}: Pick<PageProps, 'arg'>) {
   const decide = (no: string, kind: Decision) => insurer.mutate({id: r.id, no, kind});
 
   return <>
-    <PageHeader crumbs={[['Requests', '#/requests?sec=benefit'], ['Claim revisions', '#/requests?sec=benefit'], [r.id]]} title={`${e.name}: claim revision`} actions={<Tag st={r.st} map={R.BR_ST} />} />
+    <PageHeader crumbs={[['Requests', '#/requests?sec=benefit'], ['Claim revisions', '#/requests?sec=benefit'], [r.id]]} title={`${e.name}: claim revision`} sub={`${r.id} · employee ${e.id}`} tag={<Tag st={r.st} map={R.BR_ST} />} back="#/requests?sec=benefit" />
     <div className="cc-split">
       <div className="cc-stack wide-gap">
         <Card title="Status">{status}<Facts items={[['Options you agreed to', r.opts.map(k => R.OPTS[k]).join(', ')], ['Requested', 'PKR ' + S.fmt(tot)], ['Approved', ap ? 'PKR ' + S.fmt(ap) : 'Not yet'], ['Sent', R.fD(r.created)]]} /></Card>
@@ -42,12 +42,11 @@ export default function Revision({arg}: Pick<PageProps, 'arg'>) {
       </div>
       <div className="cc-stack wide-gap">
         <Card title={`${e.name} · employee ${e.id}`} sub="For reference. The insurer chooses where to pay from."><BenefitsRef e={e} pols={R.reqPols(r)} /><a href={'#/person/' + e.id}>See the family's limits and claims</a></Card>
-        <Card title="Actions"><div className="cc-stack">
-          {demoOn && open.length > 0 && <><span className="cc-eyebrow">Demo: simulate the insurer's decision</span>
+        {demoOn && open.length > 0 && <Card title="Actions"><div className="cc-stack">
+          <span className="cc-eyebrow">Demo: simulate the insurer's decision</span>
             {open.map(i => <div className="cc-stack tight" key={i.no}><b className="ink">{i.no}</b><div className="cc-row">
-              {SIM.filter(([k]) => !(k === 'docs' && i.st === 'Documents required')).map(([k, l]) => <button type="button" key={k} className="cc-btn cc-btn--ghost cc-btn--sm" onClick={() => decide(i.no, k)}>{l}</button>)}</div></div>)}</>}
-          <a className="cc-btn cc-btn--ghost" href="#/requests?sec=benefit">Back to all claim revisions</a>
-        </div></Card>
+              {SIM.filter(([k]) => !(k === 'docs' && i.st === 'Documents required')).map(([k, l]) => <button type="button" key={k} className="cc-btn cc-btn--ghost cc-btn--sm" onClick={() => decide(i.no, k)}>{l}</button>)}</div></div>)}
+        </div></Card>}
       </div>
     </div>
   </>;

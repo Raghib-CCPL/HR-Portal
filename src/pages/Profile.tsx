@@ -1,12 +1,11 @@
 import {useEffect, useState, type ReactNode} from 'react';
 import Icon from '../components/Icon';
-import {List, Card, PageHeader, Table, Row, Tag, Note, Avatar, Person, Pager, DownloadMenu} from '../components/ui';
-import EndorsementForm from '../forms/EndorsementForm';
-import {ClaimRows} from './Claims';
+import {Card, PageHeader, Table, Row, Tag, Note, Avatar, Person, Pager, DownloadMenu} from '../components/ui';
+import {ClaimTable} from './Claims';
 import {personHref} from './Employees';
 import * as S from '../data/seed';
 import * as R from '../data/requests';
-import {csv, pdf, openModal, go} from '../lib/store';
+import {csv, pdf, openModal, go, newEndorsement} from '../lib/store';
 import {useEndorsements, useRevisions} from '../api/queries';
 import type {Employee, MemberRow} from '../api/schema';
 import type {PageProps} from '../router';
@@ -45,9 +44,9 @@ function FamilyRequests({e}: {e: Employee}) {
     ...revs.filter(r => r.emp === e.id).map((r): ReqRow => ['#/benefit/' + r.id, r.id, R.fD(r.created), 'Claim revision', `${r.items.length === 1 ? 'Claim' : 'Claims'} ${r.items.map(i => i.no).join(', ')} · PKR ${S.fmt(R.brTotal(r))}`, <Tag key="t" st={r.st} map={R.BR_ST} />]),
   ];
   return <Card flush title="Requests for this family" sub={rows.length ? 'Endorsements and claim revisions. Select one to open it.' : 'No endorsements or claim revisions yet.'}
-    actions={<button type="button" className="cc-btn cc-btn--secondary cc-btn--sm" onClick={() => openModal('New endorsement', <EndorsementForm type="mod" emp={e.id} />, true)}>New endorsement</button>}>
+    actions={<button type="button" className="cc-btn cc-btn--secondary cc-btn--sm" onClick={() => newEndorsement({type: 'mod', emp: e.id})}>New endorsement</button>}>
     {rows.length > 0 && <Table heads={['Request', 'Date', 'Type', 'What', 'Status']}>
-      {rows.map(([h, id, d, t, w, st]) => <Row key={id} href={h}><td><a href={h}>{id}</a></td><td>{d}</td><td className="strong">{t}</td><td className="wrap">{w}</td><td>{st}</td></Row>)}
+      {rows.map(([h, id, d, t, w, st]) => <Row key={id} href={h}><td className="m"><a href={h}>{id}</a></td><td>{d}</td><td className="strong">{t}</td><td className="wrap">{w}</td><td>{st}</td></Row>)}
     </Table>}
   </Card>;
 }
@@ -68,7 +67,7 @@ export default function Profile({view, arg}: PageProps) {
   const trail: [ReactNode, string?][] = self ? [[x.name]] : [[e.name, '#/person/' + e.id], [x.name]];
 
   return <>
-    <PageHeader title={x.name} crumbs={[['Employees', '#/insured'], ...trail]}
+    <PageHeader title={x.name} crumbs={[['Employees', '#/insured'], ...trail]} back="#/insured"
       actions={self && <DownloadMenu items={[['Excel', 'Utilization report, as a spreadsheet', report, 'xls'], ['PDF', 'Utilization report, ready to print', () => pdf('Utilization report for ' + e.name), 'pdf']]} />}>
       <div className="profile">
         <Avatar name={x.name} size="lg" />
@@ -98,9 +97,8 @@ export default function Profile({view, arg}: PageProps) {
       </Card>
     </div>
     <Card flush title="Claims this year" sub={claims.length ? `${first}'s claims. Select one to see its journey.` : `No claims for ${first} this policy year.`}
-      actions={claims.length > 0 && <button type="button" className="cc-btn cc-btn--secondary cc-btn--sm" title="Diagnoses are left out" onClick={() => print()}>One-page summary</button>}>
-      {claims.length > 0 && <><List label="Claims">{ClaimRows({list: claims.slice(page * PER, page * PER + PER), own: true})}</List>
-        <Pager page={page} per={PER} total={claims.length} onPage={setPage} label={`${claims.length} ${claims.length === 1 ? 'claim' : 'claims'}`} /></>}
+      actions={claims.length > 0 && <div className="cc-row"><button type="button" className="cc-btn cc-btn--secondary cc-btn--sm" title="Diagnoses are left out" onClick={() => print()}>One-page summary</button><Pager page={page} per={PER} total={claims.length} onPage={setPage} /></div>}>
+      {claims.length > 0 && <ClaimTable list={claims.slice(page * PER, page * PER + PER)} own />}
     </Card>
     {self && <><RevisionUse e={e} /><FamilyRequests e={e} /></>}
   </>;
