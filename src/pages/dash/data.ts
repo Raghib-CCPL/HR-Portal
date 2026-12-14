@@ -15,11 +15,17 @@ export const pct = (a: number, b: number) => b ? Math.round(a / b * 100) + '%' :
 export const empOf = R.empOf;
 export const polLives = (p: Policy) => MEMBERS.filter(x => x.pols.includes(p.id));
 
+/* a policy's premium; with a plan chosen, the share of the plan's lives on it */
+export const premOf = (p: Policy, plan: Plan | '') => { const all = polLives(p); return plan ? p.prem * all.filter(x => x.e.plan === plan).length / Math.max(1, all.length) : p.prem; };
+
 export const rangeOf = (f: DashF): [number, number] => {
   const last = S.MLAST;
   return f.period === 'quarter' ? [Math.floor(last / 3) * 3, last] : f.period === 'mtd' ? [last, last] : f.period === 'custom' ? [Math.min(f.from, f.to), Math.max(f.from, f.to)] : [0, last];
 };
 export const periodLabel = (f: DashF) => { const [a, b] = rangeOf(f); return {ytd: 'Policy year to date', quarter: `This quarter, ${MONTHS[a]} to ${MONTHS[b]}`, mtd: 'Month to date', all: 'All time', custom: a === b ? yr(MONTHS[a]) : `${MONTHS[a]} to ${MONTHS[b]} 2026`}[f.period]; };
+
+/* the period in a few letters, for the small labels */
+export const periodShort = (f: DashF) => { const [a, b] = rangeOf(f); return {ytd: 'YTD', quarter: 'QTD', mtd: 'MTD', all: 'All time', custom: a === b ? MONTHS[a] : `${MONTHS[a]} to ${MONTHS[b]}`}[f.period]; };
 
 export function dashData(f: DashF) {
   const [first, last] = rangeOf(f), pols = POL.filter(p => !f.pol || p.id === f.pol);
