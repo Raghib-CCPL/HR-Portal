@@ -1,5 +1,5 @@
 /* Pages and their addresses (TanStack Router, hash history so links stay #/claims, #/claim/C-26-05120 ...). */
-import {lazy, Suspense, useEffect, type ComponentType} from 'react';
+import {Suspense, use, useEffect, useLayoutEffect, useRef, type ComponentType} from 'react';
 import {createHashHistory, createRootRoute, createRoute, createRouter, Outlet, redirect, useLocation, useMatches, useParams, useSearch} from '@tanstack/react-router';
 import Shell from './components/Shell';
 import {ModalHost, Toast, PageGuard} from './components/ui';
@@ -23,10 +23,15 @@ const PageLoading = () => <div className="page-loading" aria-busy="true" aria-la
 
 function Root() {
   const signedIn = useUi(s => s.signedIn), nav = useUi(s => s.nav);
-  const {href, search} = useLocation();
+  const {href, pathname, search} = useLocation();
   const section = useMatches({select: ms => ms[ms.length - 1]?.staticData.section}) || 'overview';
 
   useEffect(() => { closeModal(); hideTip(); scrollTo(0, 0); }, [href]);
+  /* the page fades in only when a different page opens; a new view or filter on the same page just changes in place */
+  const lastPath = useRef('');
+  useLayoutEffect(() => { document.documentElement.toggleAttribute('data-stay', lastPath.current === pathname); lastPath.current = pathname; }, [href, nav, pathname]);
+  /* after sign-in, fetch every page's code while the browser is idle, so no page waits on its first visit */
+  useEffect(() => { if (signedIn) preloadPages(); }, [signedIn]);
   /* plain links go through the router too, so a half-filled form can hold the page (the router can only undo steps it made itself) */
   useEffect(() => {
     const click = (e: MouseEvent) => {
@@ -65,7 +70,26 @@ const route = (path: string, section: string, Comp: ComponentType<PageProps>, pa
   createRoute({getParentRoute: () => rootRoute, path, staticData: {section}, component: page(path.split('/')[1], Comp, param)});
 
 /* Home and sign-in load first; every other page loads when it is first opened */
-const lazyPage = (load: () => Promise<{default: ComponentType<PageProps>}>) => lazy(load);
+/* a page whose code loads on first use; once loaded it shows at once, with no loading frame */
+const preloads: (() => Promise<unknown>)[] = [];
+const DONE = Object.assign(Promise.resolve(), {status: 'fulfilled' as const, value: undefined});
+const lazyPage = (load: () => Promise<{default: ComponentType<PageProps>}>) => {
+  let Mod: ComponentType<PageProps> | null = null, wait: Promise<void> | null = null;
+  const get = () => wait ??= load().then(m => { Mod = m.default; }, err => { wait = null; throw err; });
+  preloads.push(get);
+  return function LazyPage(props: PageProps) {
+    /* use() runs on every render, as React requires; once the code is in, it reads a settled promise and does not wait */
+    use(Mod ? DONE : get());
+    const M = Mod;
+    return M ? <M {...props} /> : null;
+  };
+};
+let preloaded = false;
+function preloadPages() {
+  if (preloaded) return; preloaded = true;
+  const idle = () => new Promise<void>(r => typeof requestIdleCallback === 'function' ? requestIdleCallback(() => r(), {timeout: 2000}) : setTimeout(r, 200));
+  void (async () => { for (const get of preloads) { await idle(); await get().catch(() => undefined); } })();
+}
 const Claims = lazyPage(() => import('./pages/Claims')), ClaimDetail = lazyPage(() => import('./pages/ClaimDetail'));
 const Employees = lazyPage(() => import('./pages/Employees')), Profile = lazyPage(() => import('./pages/Profile'));
 const Policy = lazyPage(() => import('./pages/Policy')), Requests = lazyPage(() => import('./pages/Requests'));
