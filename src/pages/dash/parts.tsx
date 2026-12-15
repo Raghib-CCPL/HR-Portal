@@ -1,5 +1,5 @@
 /* pieces the Dashboard and Reports share: the filters, small charts and the analytics cards */
-import type {ReactNode} from 'react';
+import {startTransition, useEffect, useState, type ReactNode} from 'react';
 import Icon from '../../components/Icon';
 import {Card, ChipSelect, DownloadMenu, Seg, useSlidePill} from '../../components/ui';
 import {Combo} from '../../components/charts';
@@ -7,7 +7,11 @@ import {POL, MONTHS, yr, exportCsv, type DashF, type Period} from './data';
 
 const PERIODS: [Period, string][] = [['ytd', 'Year to date'], ['quarter', 'Quarter'], ['mtd', 'Month to date'], ['all', 'All time'], ['custom', 'Custom']];
 /* the filters for the whole page; inline puts each label beside its select, as in the dashboard's top row */
-export function DashFilters({f, set, inline}: {f: DashF, set: (patch: Partial<DashF>) => void, inline?: boolean}) {
+export function DashFilters({f: given, set: apply, inline}: {f: DashF, set: (patch: Partial<DashF>) => void, inline?: boolean}) {
+  /* the chosen value shows at once; the page's figures follow in a background render that a new click can interrupt */
+  const [f, setF] = useState(given);
+  useEffect(() => setF(given), [given]);
+  const set = (patch: Partial<DashF>) => { setF(old => ({...old, ...patch})); startTransition(() => apply(patch)); };
   const monthOpts = MONTHS.map((m, i) => [i, yr(m)] as const);
   const pills = <div className="fchip-box dfilters__per"><span className="fchip__l" aria-hidden="true">Period</span><Seg<Period> label="Period" value={f.period} onChange={period => set({period})} options={PERIODS} /></div>;
   return <div className={`dfilters${inline ? ' dfilters--inline' : ''}`} role="group" aria-label="Filters for the whole page">

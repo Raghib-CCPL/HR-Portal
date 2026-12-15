@@ -27,7 +27,15 @@ export const periodLabel = (f: DashF) => { const [a, b] = rangeOf(f); return {yt
 /* the period in a few letters, for the small labels */
 export const periodShort = (f: DashF) => { const [a, b] = rangeOf(f); return {ytd: 'YTD', quarter: 'QTD', mtd: 'MTD', all: 'All time', custom: a === b ? MONTHS[a] : `${MONTHS[a]} to ${MONTHS[b]}`}[f.period]; };
 
+/* the claims data is fixed, so the figures for a set of filters are worked out once and kept */
+const dashCache = new Map<string, ReturnType<typeof makeDash>>();
 export function dashData(f: DashF) {
+  const key = [f.pol, f.plan, f.period, f.from, f.to].join('|');
+  let d = dashCache.get(key);
+  if (!d) { d = makeDash(f); if (dashCache.size > 40) dashCache.clear(); dashCache.set(key, d); }
+  return d;
+}
+function makeDash(f: DashF) {
   const [first, last] = rangeOf(f), pols = POL.filter(p => !f.pol || p.id === f.pol);
   const inScope = (c: Claim) => (!f.pol || c.pol === f.pol) && (!f.plan || empOf(c.emp).plan === f.plan);
   const inPeriod = (c: Claim) => inScope(c) && c.m >= first && c.m <= last;
