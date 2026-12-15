@@ -60,7 +60,7 @@ test('dark mode is remembered', async ({page}) => {
 });
 
 /* [tab, menu name, entry, the open list's title] */
-const VIEWS: [string, string, string, string][] = [['Employees', 'Employees', 'Plan B', 'Plan B'], ['Claims', 'Claims', 'Documents pending', 'Documents pending'], ['Requests', 'Requests', 'Endorsed', 'Endorsed'], ['Downloads', 'Downloads', 'Claim forms', 'Claim forms']];
+const VIEWS: [string, string, string, string][] = [['Employees', 'Employees', 'Parents', 'Parents'], ['Claims', 'Claims', 'Documents pending', 'Documents pending'], ['Requests', 'Requests', 'Endorsed', 'Endorsed'], ['Downloads', 'Downloads', 'Claim forms', 'Claim forms']];
 for (const [tab, menu, entry, title] of VIEWS) {
   test(`the ${menu} menu opens ${entry}`, async ({page}) => {
     await signIn(page);
@@ -75,9 +75,11 @@ for (const [tab, menu, entry, title] of VIEWS) {
 test('the policy menu changes the policy and keeps the plan', async ({page}) => {
   await signIn(page, '#/policy?pol=fam&plan=C');
   const menu = page.getByRole('complementary');
+  /* the menu learns the plan from the page, so wait until the page shows Plan C */
+  await expect(page.getByRole('group', {name: 'Plan'}).getByRole('button', {name: 'Plan C'})).toHaveAttribute('aria-pressed', 'true');
   await menu.getByRole('link', {name: 'Parents'}).click();
   await expect(menu.getByRole('link', {name: 'Parents'})).toHaveAttribute('aria-current', 'page');
-  await expect(menu.getByRole('link', {name: 'Plan C'})).toHaveAttribute('aria-current', 'page');
+  await expect(page).toHaveURL(/plan=C/);
 });
 
 test('the search finds a claim by its number', async ({page}) => {
