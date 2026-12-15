@@ -304,23 +304,17 @@ a.cc-item:hover .cc-item__title { text-decoration: underline; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
 
-/* ---------- chart motion: draw once on render; then a slow highlight, only on cards on screen ([data-live]) and unless paused ([data-motion] on html). --i staggers columns, arcs and rows ---------- */
+/* ---------- chart motion: each chart draws in once when it is shown, then stays still. --i staggers columns, arcs and rows ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  .ln { stroke-dasharray: 1 2; animation: draw 1.2s ease-out backwards; }
-  .ar, .pt { animation: appear .6s .7s ease-out backwards; }
-  .col { transform-box: fill-box; transform-origin: bottom; animation: grow-y .9s ease-out backwards; }
-  .arc { animation: sweep 1s ease-out backwards; }
-  .cc-bar > * { position: relative; overflow: hidden; transform-origin: left; animation: grow-x .9s ease-out backwards; } /* 20 fps: smooth enough, about half the repaint cost */
-  html:not([data-motion]) [data-live] .col { animation: grow-y .9s ease-out backwards, glow 6s calc(1.2s + var(--i, 0) * .25s) ease-in-out infinite; }
-  html:not([data-motion]) [data-live] .arc { animation: sweep 1s ease-out backwards, glow 6s calc(1.2s + var(--i, 0) * .5s) ease-in-out infinite; }
-  html:not([data-motion]) [data-live] .cc-bar > *::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--glint) 45%, transparent), transparent); transform: translateX(-100%); animation: sheen 6s calc(1.2s + var(--i, 0) * .2s) ease-in-out infinite; }
+  .ln { stroke-dasharray: 1 2; animation: draw .7s ease-out backwards; }
+  .ar, .pt { animation: appear .4s .4s ease-out backwards; }
+  .col { transform-box: fill-box; transform-origin: bottom; animation: grow-y .5s ease-out backwards; }
+  .arc { animation: sweep .6s ease-out backwards; }
+  .cc-bar > * { transform-origin: left; animation: grow-x .5s ease-out backwards; }
 }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes flow { from { stroke-dashoffset: .02; } to { stroke-dashoffset: -1; } }
 @keyframes appear { from { opacity: 0; } }
 @keyframes grow-y { from { transform: scaleY(0); } }
 @keyframes grow-x { from { transform: scaleX(0); } }
 @keyframes sweep { from { stroke-dasharray: 0 999; } }
-@keyframes glow { 0%, 40%, 100% { filter: brightness(1); } 20% { filter: brightness(1.07); } }
-@keyframes sheen { 45%, 100% { transform: translateX(100%); } }
 

@@ -42,8 +42,8 @@
 .an-body { display: flex; flex-direction: column; gap: 10px; }
 .an-body > .legend, .an-body > .cc-legend { margin: 0; }
 .an-split { display: flex; flex-direction: column; gap: 8px; padding-bottom: 4px; }
-.an-card .cc-rows .r { animation: an-row-in .45s cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(var(--i, 0) * 50ms); }
-.an-card .cc-rows .cc-bar > span { transform-origin: left; animation: an-bar-in .6s cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(var(--i, 0) * 50ms + 80ms); }
+.an-card .cc-rows .r { animation: an-row-in .3s cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(var(--i, 0) * 25ms); }
+.an-card .cc-rows .cc-bar > span { transform-origin: left; animation: an-bar-in .4s cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(var(--i, 0) * 50ms + 80ms); }
 @keyframes an-row-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes an-bar-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .pw-card { display: flex; flex-direction: column; }

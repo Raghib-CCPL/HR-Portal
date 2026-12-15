@@ -35,7 +35,7 @@ Corporate HR departments managing a group policy year (the prototype shows 1 Apr
 
 - Prototype only; data is static demo data.
 - **The HR portal is built strictly to `CCPL_ERP_Design_System.pdf`** (the CCPL ERP design system). Where an existing component contradicts it, the component goes.
-- **This is a technical tool: no art and no illustrations; the only decorative motion is on charts** (they draw in, then carry a slow highlight; off under reduced motion). Efficiency of information delivery and load time come first. Only the system's own static brand parts are allowed (the dotted hero band and the faint logo watermark).
+- **This is a technical tool: no art and no illustrations; the only decorative motion is on charts** (they draw in once, then stay still; off under reduced motion). Efficiency of information delivery and load time come first. Only the system's own static brand parts are allowed (the dotted hero band and the faint logo watermark).
 - Charts are SVG components in `src/components/charts.jsx`, drawn at the card's real pixel width.
 - Must keep working in dark mode and with `prefers-reduced-motion`.
 - Amounts are in PKR. Terminology: policy, insured/lives, pre-auth (cashless), reimbursement, endorsement.

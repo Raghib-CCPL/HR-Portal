@@ -7,15 +7,10 @@ import {go, useUi, closeModal} from '../lib/store';
 export type Option = string | readonly [string | number, ReactNode];
 const pair = (o: Option) => (Array.isArray(o) ? o : [o, o]) as readonly [string | number, ReactNode];
 
-/* the slow chart highlight runs only on cards that are on screen */
-const live = typeof IntersectionObserver === 'undefined' ? null
-  : new IntersectionObserver(es => es.forEach(e => e.target.toggleAttribute('data-live', e.isIntersecting)));
 type CardProps = {title?: ReactNode, sub?: ReactNode, eyebrow?: ReactNode, actions?: ReactNode, flush?: boolean, className?: string, children?: ReactNode} & Omit<HTMLAttributes<HTMLElement>, 'title'>;
 export function Card({title, sub, eyebrow, actions, flush, className = '', children, ...rest}: CardProps) {
-  const ref = useRef<HTMLElement>(null);
-  useEffect(() => { const el = ref.current!; live?.observe(el); return () => live?.unobserve(el); }, []);
   return (
-    <article ref={ref} className={`cc-card${flush ? ' cc-card--flush' : ''} ${className}`} {...rest}>
+    <article className={`cc-card${flush ? ' cc-card--flush' : ''} ${className}`} {...rest}>
       {(title || actions) && <div className="cc-card__head">
         <div>{eyebrow && <span className="cc-eyebrow">{eyebrow}</span>}{title && <h2 className="cc-card-title">{title}</h2>}{sub && <span className="cc-sub">{sub}</span>}</div>
         {actions}
@@ -240,7 +235,7 @@ export function CountUp({value, format = String}: {value: number, format?: (n: n
   useEffect(() => {
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (still) { from.current = value; setShown(value); return; }
-    const start = from.current, t0 = performance.now(), dur = 650;
+    const start = from.current, t0 = performance.now(), dur = 400;
     let raf = 0;
     const step = (t: number) => {
       const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3), v = start + (value - start) * e;

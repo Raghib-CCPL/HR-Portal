@@ -134,7 +134,7 @@ button.kpi { cursor: pointer; }
 .garc { flex: none; width: 116px; height: 116px; }
 .garc__n { font: 600 20px var(--font-sans); fill: var(--ink); }
 .garc__s { font: 400 11.5px var(--font-sans); fill: var(--mute); }
-.garc__v { animation: garc-in 1s ease-out backwards; }
+.garc__v { animation: garc-in .6s ease-out backwards; }
 @keyframes garc-in { from { stroke-dasharray: 0 400; } }
 @container (max-width: 560px) {
   .minis { gap: 10px; }
@@ -373,8 +373,8 @@ button.kpi { cursor: pointer; }
 
 /* ---------- entrance: the same when a page opens and when a filter on it is used ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  .cc-view > * { animation: page-in .32s ease-out backwards; }
-  @keyframes page-in { from { opacity: 0; transform: translateY(10px); } }
+  html:not([data-stay]) .cc-view > * { animation: page-in .2s ease-out backwards; }
+  @keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
 }
 
 /* ---------- cards that sit side by side start and end on the same lines ---------- */

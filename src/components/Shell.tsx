@@ -15,17 +15,6 @@ const useWide = () => useSyncExternalStore((f: () => void) => { wideQuery.addEve
 const closePopover = (e: MouseEvent<HTMLElement>) => e.currentTarget.closest<HTMLElement>('[popover]')!.hidePopover();
 const plainClick = (e: MouseEvent) => !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button);
 
-/* a switch or filter used on the page replays the entrance the side menu gives, without remounting anything */
-function replayEntrance(e: Event) {
-  const t = (e.target as Element).closest('main button[aria-pressed], main [role="option"], main [aria-label*="page" i] button');
-  const used = t?.closest('.cc-view > *');
-  if (!used || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  requestAnimationFrame(() => document.querySelectorAll('.cc-view > *').forEach(x => {
-    if (x !== used && !x.querySelector('.fchip-box')) x.animate([{opacity: 0, transform: 'translateY(10px)'}, {opacity: 1, transform: 'none'}], {duration: 320, easing: 'ease-out'});
-  }));
-}
-document.addEventListener('click', replayEntrance, true);
-
 export default function Shell({section, onSignOut, children}: {section: string, onSignOut: () => void, children: ReactNode}) {
   const wide = useWide(), {pathname} = useLocation();
   const [drawer, setDrawer] = useState(false);

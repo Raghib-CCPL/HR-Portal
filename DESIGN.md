@@ -135,7 +135,7 @@ components:
 
 ## Overview
 
-The interface is **calm, clinical and exact**: white and very light blue surfaces, charcoal text, one mid blue, and colour reserved for state. HR staff scan more than they read, so every screen opens with what needs doing (counts, then the list). This is a technical tool: no art and no illustration. The one decorative motion is on charts: they draw in, then carry a slow highlight, and both are off under reduced motion. Efficiency of information delivery and load time outrank expression.
+The interface is **calm, clinical and exact**: white and very light blue surfaces, charcoal text, one mid blue, and colour reserved for state. HR staff scan more than they read, so every screen opens with what needs doing (counts, then the list). This is a technical tool: no art and no illustration. The one decorative motion is on charts: they draw in once, quickly, and then stay still. A page fades in only when a different page opens; a filter, a new view or a page of a table changes in place. All of it is off under reduced motion. Efficiency of information delivery and load time outrank expression.
 
 **Key characteristics**
 - Summary before detail: a screen opens with the ribbon or attention list, then the table or form.
@@ -217,7 +217,7 @@ All 21 components in the PDF are available as `cc-` classes. In use here:
 - **Do** keep a visible 2px focus outline on every interactive element, name every control, and respect `prefers-reduced-motion`.
 
 ### Don't:
-- **Don't** add art, illustrations, emoji or decorative animation beyond the chart draw-in and highlight. This is a technical tool.
+- **Don't** add art, illustrations, emoji or decorative animation beyond the chart draw-in, and never a looping one. This is a technical tool.
 - **Don't** use a saturated blue button, a second brand colour, or colour without a word.
 - **Don't** nest cards: group inside a card with sunken tiles.
 - **Don't** put a `max-width` on the content column, and don't let the page scroll sideways.
