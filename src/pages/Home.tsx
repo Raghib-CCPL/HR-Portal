@@ -96,7 +96,7 @@ export default function Home() {
   const {first, last, pols, inPeriod, L, months, byM, isDec, dec, lives} = dashData(f), per = periodShort(f);
   const dClaims = (q: string) => '#/claims?' + ([q, f.pol && 'pol=' + f.pol].filter(Boolean).join('&') || 'all=1');
   const count = (st: string) => L.filter(c => c.st === st).length;
-  const paid = L.filter(c => c.st === 'Paid'), paidAmt = sum(paid, 'paid'), apprAmt = sum(dec, 'appr'), wait = L.filter(c => c.st === 'Approved'), docs = count('Documents pending');
+  const paid = L.filter(c => c.st === 'Paid'), paidAmt = sum(paid, 'paid'), apprAmt = sum(dec, 'appr'), docs = count('Documents pending');
   const settled = L.length ? Math.round(paid.length / L.length * 100) : 0;
   const emps = lives.filter(x => x.rel === 'Self').length, joined = lives.filter(x => joinM(x) > 0).length;
   const prem = pols.reduce((t, p) => t + premOf(p, f.plan), 0);
@@ -137,31 +137,18 @@ export default function Home() {
       <div className="dash-top">
         <div className="dash-hello">
           <h1 className="cc-page-title">{hello(now.getHours())}, Sara.</h1>
-          <p className="hero__say">Acme Textiles covers <b>{fmt(lives.length)} lives</b> across <b>{pols.length} {pols.length === 1 ? 'policy' : 'policies'}</b>. <b className="success-ink">{settled}% of claims</b> are already paid, <b>PKR {sh(sum(wait, 'appr'))}</b> is approved and waiting for payment{docs > 0 && <>, and <b className="danger-ink">{docs} {docs === 1 ? 'claim' : 'claims'}</b> {docs === 1 ? 'needs' : 'need'} documents</>}.</p>
+          <p className="hero__say">Acme Textiles covers <b>{fmt(lives.length)} lives</b> across <b>{pols.length} {pols.length === 1 ? 'policy' : 'policies'}</b>.</p>
         </div>
         <div className="hero__bar">
           <DashFilters f={f} set={set} inline /><ExportButton f={f} />
         </div>
       </div>
-      <div className="minis">
-        <a className="mini" href="#/insured?all=1"><span className="cc-eyebrow">Lives covered · now</span><b className="cc-kpi"><CountUp value={lives.length} format={fmt} /></b>
-          <span className="mini__n"><em className="success-ink">▲ {fmt(joined)}</em> joined after 1 Apr</span>
-          <Spark bare soFar={soFarOf(last)} color="var(--series-a)" items={months.map((m, i) => { const v = lives.filter(x => joinM(x) <= first + i).length; return {v, label: m, title: yr(m), rows: [['var(--series-a)', 'Covered', fmt(v)]]}; })} /></a>
-        <a className="mini" href={dClaims('')}><span className="cc-eyebrow">Claims intimated · {per}</span><b className="cc-kpi"><CountUp value={L.length} format={fmt} /></b>
-          <span className="mini__n"><b>{fmt(emps)}</b> employees, <b>{fmt(lives.length - emps)}</b> family members</span>
-          <Spark bare soFar={soFarOf(last)} color="var(--series-a)" items={months.map((m, i) => { const v = byM[i].length; return {v, label: m, title: yr(m), rows: [['var(--series-a)', 'Claims', fmt(v)]]}; })} /></a>
-        <a className="mini" href={dClaims('st=Paid')}><span className="cc-eyebrow">Claims settled · {per}</span><b className="cc-kpi">{settled}%</b>
-          <span className="mini__n"><b>{paid.length}</b> of {L.length} claims paid</span>
-          <span className="cc-bar mini__bar" aria-hidden="true"><span style={{width: settled + '%', background: 'var(--series-b)'}} /></span></a>
-        <a className="mini" href={dClaims('st=Paid')}><span className="cc-eyebrow">Paid (PKR) · {per}</span><b className="cc-kpi"><CountUp value={paidAmt} format={sh} /></b>
-          <span className="mini__n"><b>{pct(paidAmt, apprAmt)}</b> of {sh(apprAmt)} approved</span>
-          <span className="cc-bar mini__bar" aria-hidden="true"><span style={{width: pct(paidAmt, apprAmt), background: 'var(--series-b)'}} /></span></a>
-      </div>
+      <div className="dash-row">
       <section className="cc-card money" aria-labelledby="moneyT">
         <div className="cc-card__head"><div><span className="cc-eyebrow">Claims money · {per} · by month</span><h2 className="cc-card-title" id="moneyT">Approved and paid</h2></div>
           <div className="lg" role="group" aria-label="Lines shown">{SERIES.map(([k, name, color]) => <button type="button" key={k} className="lg__b" aria-pressed={cf.show.includes(k)} onClick={() => toggle(k)} title={(cf.show.includes(k) ? 'Hide ' : 'Show ') + name.toLowerCase()}><i style={{background: color}} />{name}</button>)}</div></div>
         <div className="money__figs">{([['Approved (PKR)', SERIES[1][3](cL), ''], ['Paid (PKR)', SERIES[2][3](cL), ''], ['Approved, not yet paid (PKR)', sum(cL.filter(c => c.st === 'Approved'), 'appr'), 'warn-ink']] as const).map(([l, v, c]) => <div key={l}><span>{l}</span><b className={'cc-kpi ' + c}>{sh(v)}</b></div>)}</div>
-        <Combo fill key={cf.view + cf.type + cf.who + cf.show.join()} label="Claims money by month" soFar={soFarOf(last)} labels={months} axis={ax} title={i => yr(months[i])} height={260}
+        <Combo key={cf.view + cf.type + cf.who + cf.show.join()} label="Claims money by month" soFar={soFarOf(last)} labels={months} axis={ax} title={i => yr(months[i])} height={160}
           lines={cf.view === 'line' ? shown : []} bars={cf.view === 'bar' ? shown : []} group
           rows={i => [...SERIES.map(([, name, color, get]): TipRow => [color, name, 'PKR ' + fmt(get(cBy[i]))]), ['', 'Claims', fmt(cBy[i].length)]]} />
         <div className="money__bar">
@@ -171,6 +158,21 @@ export default function Home() {
           <ViewSwitch value={cf.view} onChange={view => setCf(c => ({...c, view}))} />
         </div>
       </section>
+        <div className="minis">
+          <a className="mini" href="#/insured?all=1"><span className="cc-eyebrow">Lives covered · now</span><b className="cc-kpi"><CountUp value={lives.length} format={fmt} /></b>
+            <span className="mini__n"><em className="success-ink">▲ {fmt(joined)}</em> joined after 1 Apr</span>
+            <Spark bare soFar={soFarOf(last)} color="var(--series-a)" items={months.map((m, i) => { const v = lives.filter(x => joinM(x) <= first + i).length; return {v, label: m, title: yr(m), rows: [['var(--series-a)', 'Covered', fmt(v)]]}; })} /></a>
+          <a className="mini" href={dClaims('')}><span className="cc-eyebrow">Claims intimated · {per}</span><b className="cc-kpi"><CountUp value={L.length} format={fmt} /></b>
+            <span className="mini__n"><b>{fmt(emps)}</b> employees, <b>{fmt(lives.length - emps)}</b> family members</span>
+            <Spark bare soFar={soFarOf(last)} color="var(--series-a)" items={months.map((m, i) => { const v = byM[i].length; return {v, label: m, title: yr(m), rows: [['var(--series-a)', 'Claims', fmt(v)]]}; })} /></a>
+          <a className="mini" href={dClaims('st=Paid')}><span className="cc-eyebrow">Claims settled · {per}</span><b className="cc-kpi">{settled}%</b>
+            <span className="mini__n"><b>{paid.length}</b> of {L.length} claims paid</span>
+            <span className="cc-bar mini__bar" aria-hidden="true"><span style={{width: settled + '%', background: 'var(--series-b)'}} /></span></a>
+          <a className="mini" href={dClaims('st=Paid')}><span className="cc-eyebrow">Paid (PKR) · {per}</span><b className="cc-kpi"><CountUp value={paidAmt} format={sh} /></b>
+            <span className="mini__n"><b>{pct(paidAmt, apprAmt)}</b> of {sh(apprAmt)} approved</span>
+            <span className="cc-bar mini__bar" aria-hidden="true"><span style={{width: pct(paidAmt, apprAmt), background: 'var(--series-b)'}} /></span></a>
+        </div>
+      </div>
     </div>
     <StatCards grid label={`Key figures, ${periodLabel(f)}`} items={figures} />
 
